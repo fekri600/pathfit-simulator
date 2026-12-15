@@ -99,6 +99,39 @@ Check the preview before running `simulate` or `compare`.
 
 The run ends with `OK`.
 
+## Contribute
+
+Use one of `feat`, `fix`, `docs`, `refactor`, `test` or `chore` as the type
+for a branch or commit.
+
+- **Branches** use `<type>/<short-description>`, for example
+  `fix/trace-order`. Use lowercase words or digits separated by single
+  hyphens. The branch name `main` is exempt.
+- **Commits** start with `<type>(<scope>): <summary>`. Use a lowercase scope
+  and an imperative summary without a final period. Leave a blank line,
+  then explain why the change is needed. Here is an example commit message.
+
+  ```text
+  fix(workload): preserve request order for equal arrival times
+
+  Requests that arrive together must keep their order in the trace.
+  ```
+
+Run `python3 .ci/check_naming.py` to check your branch and new commits
+against `origin/main`. The check skips merge commits and tags.
+
+On branch pushes and pull requests, the
+[Project validation workflow](.github/workflows/project-validation.yml)
+checks names first. Once they pass, three jobs run independently.
+
+- **Lint** checks changed Python files and local links in changed Markdown files.
+- **Test** runs the full test suite on Python 3.12.
+- **Security** scans the source and checks dependencies for known vulnerabilities.
+
+When changing `requirements.txt`, update [requirements.lock](requirements.lock)
+with the matching versions and SHA-256 hashes for Python 3.12 on Linux x86-64,
+including dependencies of those packages.
+
 ## Documentation
 
 - [Scenario file](docs/scenario-file.md) — every section and option, with its default.

@@ -1,0 +1,50 @@
+name: Project validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  # Each push covers a distinct diff. Only supersede older runs of the same pull request.
+  group: validation-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  # naming checks the branch name and each new commit message, lists every
+  # problem it finds, and must pass before validate starts.
+  naming:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Check branch and commit names
+        run: python3 .ci/check_naming.py
+  # validate runs the project's checks as three jobs, lint, test and security, so
+  # a failure in one does not hide the results of the others.
+  validate:
+    needs: naming
+    name: ${{ matrix.stage }}
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [lint, test, security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Prepare pinned tools and run the ${{ matrix.stage }} checks
+        run: python3 .ci/bootstrap_validation.py --apply --stage "${{ matrix.stage }}" --output /tmp/project-validation-summary.json
+      - name: Summarize validation
+        if: always()
+        run: cat /tmp/project-validation-summary.json >> "$GITHUB_STEP_SUMMARY"

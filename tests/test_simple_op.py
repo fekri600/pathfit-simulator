@@ -471,7 +471,7 @@ class StatusTests(unittest.TestCase):
     def crafted(self, choose):
         """A backend whose incumbent selects the pool positions `choose` returns."""
         def backend(problem, **options):
-            graph, ledger, method = self.graph, self.ledger, self.method
+            ledger, method = self.ledger, self.method
             pools = [method.build_pool(link, offset)[0]
                      for offset, link in enumerate(self.links)]
             shape = formulate(self.links, pools, ledger.residual)
