@@ -11,7 +11,7 @@ from .smartnic import COST_NAMES, Fleet
 from .engine import Simulation
 from .methods.recorded import Recorded
 from .scenario import Scenario, build_method
-from .topology import build_fat_tree, summarize
+from .topology import build_fat_tree
 
 FULL_RUN_LINKS = 1_000_000
 UNCOMPARED = ("decision_seconds", "decision_seconds_per_link", "decision_seconds_per_request",
