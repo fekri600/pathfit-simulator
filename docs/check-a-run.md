@@ -22,16 +22,8 @@ results with the original run.
   --decisions runs/decisions.jsonl --expect runs/result.json
 ```
 
-> **Expected result**
->
-> ```text
-> {
->   "method": "pathfit",
->   "verified": true,
->   "differences": [],
->   "compared_results": 36
-> }
-> ```
+The command prints `"verified": true` when every result matches, with an
+empty `differences` list.
 
 `differences` names the results that do not match. `verify` stops with an error
 when a recorded placement is invalid, for example when its routes are not

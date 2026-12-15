@@ -72,33 +72,10 @@ two servers no SmartNIC and the others a limit of two, with `enforce: cap`.
 ../pathfit-venv/bin/python -m pathfit simulate examples/scenarios/smartnic.yml --method pathfit
 ```
 
-> **Expected result**
->
-> The 16 links that touch a server without a SmartNIC are rejected, and no
-> admitted link needs software paths:
->
-> ```text
->       "rejections": {
->         "smartnic_limit": 16
->       },
-> ```
->
-> ```text
->       "smartnic": {
->         "servers": 54,
->         "servers_with_smartnic": 52,
->         "servers_by_offload_limit": {
->           "0": 2,
->           "2": 26,
->           "4": 26
->         },
->         "enforce": "cap",
->         "links_over_source_limit": 0,
->         "links_over_destination_limit": 0,
->         "software_paths_at_source": 0,
->         "software_paths_at_destination": 0
->       },
-> ```
+Links with a server that offloads fewer than two paths are counted under
+`rejections` with the reason `smartnic_limit`. The `smartnic` block of the
+result gives the number of servers per offload limit and the paths that
+exceeded a limit; [Results](results.md#smartnics) explains its fields.
 
 `--dry-run` prints the same server counts without running.
 

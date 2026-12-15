@@ -61,35 +61,27 @@ terminal.
 
 ## Step 3 — Compare the methods
 
-`compare` runs every method of the scenario. The congested scenario has too
-little capacity, so some requests are rejected.
+`compare` runs every method of the scenario on the same requests and the same
+failed links. `congested.yml` is a small scenario with low link capacity.
 
 ```bash
 ../pathfit-venv/bin/python -m pathfit compare examples/scenarios/congested.yml
 ```
 
-> **Expected result**
->
-> One object per method. The first is PathFit:
->
-> ```text
->       "method": "pathfit",
->       "repeat": 0,
->       "acceptance_ratio": 0.22333333333333333,
->       "request_acceptance_ratio": 0.30344827586206896,
->       "rejections": {
->         "fewer_than_two_paths": 8,
->         "insufficient_capacity": 225
->       },
->       "survivability": [
->         1.0,
->         1.0,
->         0.8888888888888888,
->         0.8888888888888888,
->         0.8888888888888888
->       ],
->       "split_join_cost": 505740.0
-> ```
+The command prints one object per method, with the fields the scenario lists
+under `outputs`:
+
+```text
+      "method": "pathfit",
+      "repeat": 0,
+      "acceptance_ratio": ...,
+      "request_acceptance_ratio": ...,
+      "rejections": {...},
+      "survivability": [...],
+      "split_join_cost": ...
+```
+
+[Results](docs/results.md) explains every field.
 
 `survivability` has one value before any failure and one more after each failed
 link. To run one method, use `simulate` with `--method pathfit`; repeat the
