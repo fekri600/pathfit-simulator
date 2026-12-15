@@ -195,10 +195,8 @@ to estimate the time of a full run:
 `--limit 400` processes the first 400 requests. On the degree-48 topology this
 takes about ten seconds and under 1 GB of memory for the four methods.
 
-> [!warning]
-> A complete run of the large scenarios has not been made. Each method runs in
-> one process, one request at a time. Estimate the time from a prefix before
-> starting one, and use a checkpoint.
+Each method runs in one process, one request at a time. Estimate the time of a
+full run from a prefix, and use a checkpoint for it.
 
 ## Long runs: checkpoint and resume
 

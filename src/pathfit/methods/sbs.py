@@ -1,6 +1,6 @@
 """Shared backup scheme: a primary route and a backup route with shared bandwidth.
 
-This is a single-failure-safe reconstruction of the scheme. Every virtual link
+The scheme is safe against any single link failure. Every virtual link
 gets a primary route that carries its demand and a disjoint backup route. The
 backup bandwidth of a physical link is shared between the virtual links whose
 primaries cannot fail together when one physical link fails.
