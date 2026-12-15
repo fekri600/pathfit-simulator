@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import mean, stdev
 
 from . import failures, workload
+from .smartnic import COST_NAMES, Fleet
 from .engine import Simulation
 from .methods.recorded import Recorded
 from .scenario import Scenario, build_method
@@ -34,11 +35,17 @@ def failures_for(scenario: Scenario, graph, repeat: int = 0):
     return failures.failure_sequence(graph, settings)
 
 
+def fleet_for(scenario: Scenario) -> Fleet | None:
+    """The SmartNICs of the scenario's servers, or None without a smartnic section."""
+    return None if scenario.smartnic is None else Fleet(scenario.degree, scenario.smartnic)
+
+
 def simulation_for(scenario: Scenario, method, repeat: int = 0, **options) -> Simulation:
     graph = build_fat_tree(scenario.degree, access_mbps=scenario.access_mbps)
     return Simulation(graph, method, cost=scenario.cost, cost_paths=scenario.cost_paths,
                       admission=scenario.admission, survivability=scenario.survivability,
                       snapshot_time=scenario.snapshot_time,
+                      smartnic=fleet_for(scenario),
                       failures=failures_for(scenario, graph, repeat), **options)
 
 
@@ -55,6 +62,9 @@ def describe(scenario: Scenario) -> dict:
                        "survivability": scenario.survivability, "admission": scenario.admission},
              "methods": scenario.methods, "repeats": scenario.repeats,
              "runs": scenario.repeats * len(scenario.methods)}
+    fleet = fleet_for(scenario)
+    if fleet is not None:
+        facts["smartnic"] = fleet.summary()
     if scenario.workload is not None:
         facts["workload"] = workload.summary(scenario.workload, scenario.degree,
                                              scenario.access_mbps)
@@ -227,7 +237,8 @@ def sensitivity(scenario: Scenario, method: str, grid: dict[str, list[float]], *
         overrides = dict(zip(grid, values))
         simulation.cost_overrides = overrides
         simulation.cost_problem = None
-        missing = scenario.cost.missing(tuple(overrides))
+        known = COST_NAMES if scenario.smartnic is not None else ()
+        missing = scenario.cost.missing((*overrides, *known))
         if missing:
             raise ValueError(f"cost formulas use undefined names: {', '.join(missing)}")
         costs = [simulation._cost(placement) for placement in admitted]

@@ -31,8 +31,9 @@ scenario file selects which of them are printed.
 
 Rejection reasons: `insufficient_capacity`, `fewer_than_two_paths`,
 `no_reliable_path` (every candidate path has failure probability 1),
-`search_budget_exhausted` and `solver_time_limit` (the solver found no solution
-in time). With request-level admission every link of a rejected request is
+`search_budget_exhausted`, `solver_time_limit` (the solver found no solution
+in time) and `smartnic_limit` (a server of the link offloads fewer than two
+paths, with `smartnic.enforce: cap`). With request-level admission every link of a rejected request is
 counted under the reason of the link that failed.
 
 ## Failures
@@ -62,6 +63,18 @@ after each failed link.
 | `split_cost`, `join_cost`, `split_join_cost` | Summed over every admitted link of the run. |
 | `snapshot_split_join_cost` | Summed over the snapshot links only. |
 | `cost_per_admitted_link`, `cost_per_accepted_mbps` | `split_join_cost` per admitted link and per Mbps of accepted demand. |
+
+## SmartNICs
+
+`smartnic` is `null` without a `smartnic` section. Otherwise it holds:
+
+| Field | Meaning |
+| --- | --- |
+| `servers`, `servers_with_smartnic` | Number of servers, and of those with an offload limit above 0. |
+| `servers_by_offload_limit` | Number of servers per offload limit. |
+| `enforce` | The enforcement rule of the run. |
+| `links_over_source_limit`, `links_over_destination_limit` | Admitted links with more paths than the SmartNIC of that server offloads. |
+| `software_paths_at_source`, `software_paths_at_destination` | Paths beyond the offload limit, summed over the admitted links. |
 
 ## Time
 

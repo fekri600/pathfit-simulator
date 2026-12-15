@@ -67,7 +67,9 @@ A method is a class in `src/pathfit/methods/` that extends `Method` from
 
 1. Implement `place(link, tie_break)`. Return a `Placement` after holding the
    capacity on `self.ledger` under the key `link.link_id`, or a `Rejection`
-   with a reason. `methods/fbs.py` is a short example.
+   with a reason. `methods/fbs.py` is a short example. When the method chooses
+   the number of paths, limit it with `self.path_cap_for(link, configured)` so
+   that SmartNIC limits apply.
 2. Override `place_request` when the method decides all links of a request
    together, as `methods/simple_op.py` does.
 3. Override `delivered` when the method does not reserve bandwidth for each
