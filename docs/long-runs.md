@@ -1,13 +1,14 @@
 # Large scenarios and long runs
 
-## Large scenario files
+## Example workloads
 
-Four files in `examples/scenarios/` describe degree-24 and degree-48 Fat-Trees
-with two traffic classes. The number of virtual links offered is the total
-access bandwidth divided by the mean demand. Every other value in these files
-is an example.
+Set `workload.link_budget` to the number of virtual links you want to offer.
+The [example scenarios](../examples/scenarios/) below use one possible
+budget, the total access bandwidth divided by mean demand and rounded to
+the nearest integer. You can change the budget, network size and demand
+range independently.
 
-| File | Degree | Demand (Mbps) | Virtual links offered |
+| Example file | `degree` | Demand range (Mbps) | `link_budget` |
 | --- | --- | --- | --- |
 | `degree-24-mice.yml` | 24 | 1–10 | 7,540,364 |
 | `degree-24-elephant.yml` | 24 | 10–100 | 754,036 |
@@ -15,29 +16,32 @@ is an example.
 | `degree-48-elephant.yml` | 48 | 10–100 | 12,064,582 |
 
 > [!note]
-> These files select the `gurobi` solver for SiMPLE-OP, which needs the
-> `gurobipy` package and a Gurobi licence. Add `--backend highs` to use the
-> open-source solver instead.
+> These examples select **`gurobi`** for `simple_op`. That backend needs
+> `gurobipy` and a Gurobi licence. Use `--backend highs` to run this method
+> with the solver included with SciPy, or select a method that needs no solver.
 
 ## Step 1 — Run a prefix
 
-`--limit N` processes only the first N requests. Use it to see the results and
-the time per link before a full run.
+`--limit N` processes the first `N` **requests**, each of which can contain
+several virtual links. This example previews one of the files above with a
+short run. Adjust the limit to suit your workload.
 
 ```bash
-../pathfit-venv/bin/python -m pathfit compare examples/scenarios/degree-48-mice.yml \
-  --limit 400 --backend highs
+../pathfit-venv/bin/python -m pathfit compare examples/scenarios/degree-24-mice.yml \
+  --limit 40 --backend highs
 ```
 
-Read `decision_seconds_per_link` of each method in the result and multiply it
-by the number of virtual links offered to estimate the decision time of a full
-run. Each method runs in one process, one request at a time.
+For a rough estimate of decision time per method, multiply
+`decision_seconds_per_link` by `link_budget`. Include the timing field in
+`outputs` if you select fields explicitly. The time per link can change as
+the network fills.
 
 ## Step 2 — Start the full run with a checkpoint
 
-A run of more than 1,000,000 virtual links starts only with `--full`. A
-checkpoint saves the progress of one method and one repeat. Create `runs/`
-first.
+For a generated workload with `link_budget` above 1,000,000, `simulate` and
+`compare` require either `--limit` or `--full`. To save progress, use
+`simulate` with one method and one repeat. Create `runs/` first. This example
+selects `pathfit` and saves a checkpoint every 100,000 requests.
 
 ```bash
 ../pathfit-venv/bin/python -m pathfit simulate examples/scenarios/degree-24-mice.yml \
@@ -45,7 +49,8 @@ first.
   --checkpoint-every 100000 > runs/degree-24-mice-pathfit.result.json
 ```
 
-`--checkpoint-every N` saves after every N requests; the default is 10,000.
+Set `--checkpoint-every N` to change the interval. The default is 10,000
+requests.
 
 ## Step 3 — Resume an interrupted run
 
@@ -56,11 +61,12 @@ first.
   > runs/degree-24-mice-pathfit.result.json
 ```
 
-A resumed run gives the same results as an uninterrupted one, except for the
-measured times.
+The simulator restores the saved state and skips the requests already
+processed. Use the same input trace and solver settings if applicable.
 
 > [!important]
-> A checkpoint is refused when the scenario file or `--limit` differs from the
-> run that wrote it.
+> Resume with the **same scenario file, method and request limit**. The
+> simulator rejects a mismatch, including changes to comments in the scenario
+> file, because the checkpoint stores a digest of the file's bytes.
 
 [Back to the README](../README.md)

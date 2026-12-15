@@ -1,15 +1,19 @@
 # SmartNICs
 
-A SmartNIC splits the traffic of a virtual link over its paths at the source
-server and joins it again at the destination server. Its **offload limit** is
-the number of paths it handles in hardware. Paths beyond the limit are handled
-in software, which the cost formulas can charge for. A server with the limit
-`0` has no SmartNIC.
+Use the optional `smartnic` section to model how many paths each server can
+handle in hardware. This **offload limit** applies to splitting traffic at
+the source and joining it at the destination. You can charge for software
+processing beyond that limit or restrict placement to paths the hardware
+can handle.
 
-The `smartnic` section of a scenario file gives every server its limit.
-Without the section the simulator does not model SmartNICs.
+Omit the section to run without the SmartNIC model. Within the model,
+a limit of `0` represents a server without a SmartNIC.
 
 ## Set the limit of each server
+
+For example, set a default for the network, sample a fraction of servers
+for a different limit and override two servers by address. Use any of these
+settings on its own or combine them.
 
 ```yaml
 smartnic:
@@ -26,28 +30,29 @@ smartnic:
 | `default_limit` | `0` | Limit of every server not set otherwise. |
 | `sampled` | none | A `fraction` of the servers, drawn from `seed`, get `limit`. |
 | `servers` | none | Single servers with their limit. A server is `[pod, index]`. |
-| `enforce` | `none` | `none` or `cap`; see below. |
+| `enforce` | `none` | Whether to cap the number of paths during placement. |
 
 A listed server overrides the sample, and the sample overrides the default.
 
 ## Choose what the limit affects
 
-1. **Option 1 — `enforce: none`.** The limit affects only the cost. Methods
-   choose paths as if every server could offload any number of them.
+1. **Option 1 — `enforce: none`.** Limits are available to cost formulas
+   and offload counters. Methods choose paths independently of those limits.
 2. **Option 2 — `enforce: cap`.** A virtual link uses at most as many paths as
    **both** its servers offload. A link whose smaller limit is below two is
    rejected with the reason `smartnic_limit`, because protection needs two
    paths.
 
 > [!note]
-> `fbs` and `sbs` always use two paths, so with `enforce: cap` the limit only
-> decides whether they may embed a link. `pathfit` and `simple_op` also lower
-> their number of paths to the cap.
+> With **`enforce: cap`**, a method that uses exactly two paths, such as
+> `fbs` or `sbs`, needs both servers to support at least two paths. Methods
+> with a variable path count, such as `pathfit` and `simple_op`, also use the
+> smaller endpoint limit as an upper bound.
 
 ## Use the limits in the cost formulas
 
-With a `smartnic` section the cost formulas receive three more names for each
-admitted virtual link:
+With a `smartnic` section, [cost formulas](cost-equations.md) can use three
+additional names for each admitted virtual link.
 
 | Name | Value |
 | --- | --- |
@@ -55,9 +60,10 @@ admitted virtual link:
 | `kappa_destination` | Offload limit of the destination server. |
 | `kappa` | `kappa_source` in the split formula, `kappa_destination` in the join formula. |
 
-The default split formula, `lambda_s * min(k, kappa) + lambda_soft * max(0, k -
-kappa)**2`, therefore charges each link by the SmartNIC of its own source
-server.
+For example, the default split formula uses the source limit to count
+hardware and software paths. The default join formula uses only traffic
+and a cost factor. To charge for software paths at the destination, include
+`kappa` in your join formula as in [smartnic.yml](../examples/scenarios/smartnic.yml).
 
 > [!important]
 > Do not define `kappa` under `cost.parameters` together with a `smartnic`
@@ -65,18 +71,17 @@ server.
 
 ## Try the example
 
-`examples/scenarios/smartnic.yml` gives half of the servers a limit of four,
-two servers no SmartNIC and the others a limit of two, with `enforce: cap`.
+The example in `smartnic.yml` uses the settings above. The sample covers
+half the servers **before** the two explicit overrides. Add `--dry-run` to
+inspect the final server counts without placing requests.
 
 ```bash
 ../pathfit-venv/bin/python -m pathfit simulate examples/scenarios/smartnic.yml --method pathfit
 ```
 
-Links with a server that offloads fewer than two paths are counted under
-`rejections` with the reason `smartnic_limit`. The `smartnic` block of the
-result gives the number of servers per offload limit and the paths that
-exceeded a limit; [Results](results.md#smartnics) explains its fields.
-
-`--dry-run` prints the same server counts without running.
+Look for `smartnic_limit` in `rejections` when an endpoint cannot offload two
+paths. With request-level admission, this reason counts all links in the
+rejected request. The [`smartnic` output](results.md#smartnics) gives the
+number of servers per limit and the number of paths handled in software.
 
 [Back to the README](../README.md)

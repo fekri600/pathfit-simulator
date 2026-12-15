@@ -5,38 +5,38 @@ paths that each reserve D / (k - 1), so the k - 1 paths left after any one
 path fails still carry D. The reserved total, k * D / (k - 1), falls as k
 grows.
 
-One program is solved per arriving request, for all its links jointly,
-against the residual capacities at that moment and without knowledge of
-later arrivals.
+The admission rule determines which links enter a program together. With
+request-level admission the program considers all links of an arriving
+request. With link-level admission it considers one link at a time. Both
+use the current residual capacities.
 
 Model
 -----
-* Endpoints are fixed. The workload gives each virtual link its two servers,
-  so the program does not place virtual nodes.
+* The generated workload or input trace supplies both endpoints of each
+  virtual link. The solver chooses routes between those servers.
 * Each virtual link chooses among a pool of canonical Fat-Tree routes:
   `candidate_search` is called ``pool_rounds`` times with tie-break values
   ``tie_break + link position + round`` and the distinct routes are kept in
   order of first appearance, up to ``path_pool``. The search skips routes
   whose bottleneck residual is below the smallest share the link could
-  reserve, D / (K - 1) with K = min(max_paths, path_pool, degree / 2),
-  because a server has degree / 2 access links and no solution can use such
-  a route. A link left with fewer than two routes is rejected with
-  "insufficient_capacity" when the thin routes would have made two, and with
-  "fewer_than_two_paths" otherwise. A solution is optimal over the pools,
-  not over all paths of the network; every placement says so with
-  ``detail["restricted_to_path_pool"]``. Routes of one round are pairwise
-  link-disjoint, routes of different rounds may overlap, so the program
-  carries explicit disjointness rows.
-* The objective is the reserved bandwidth times the number of physical links
-  of the route. The ``split`` weight adds a charge for each used path and the
-  ``hops`` weight one for each physical link of a used route. This objective
+  reserve, D / (K - 1). K is bounded by the pool size, degree / 2 and any
+  configured path or enforced SmartNIC limit. Fewer than two candidates
+  cause rejection before a solver call. The reason distinguishes an
+  exhausted search budget, insufficient capacity and too few paths.
+  Optimality applies only to the candidate pools and requested gap.
+  Each placement records ``detail["restricted_to_path_pool"]``.
+  Routes within one round are pairwise link-disjoint. Routes from different
+  rounds may overlap, so the program includes disjointness constraints.
+* By default the objective sums reserved bandwidth times route length.
+  The ``bandwidth`` weight scales this term. The ``split`` weight adds a charge
+  per path and the ``hops`` weight adds a charge per physical link. This objective
   only steers the program. The split and join cost the simulator reports is
   computed by the engine from the placements and is separate.
 
 Program
 -------
-For virtual link i with demand D_i and pool P_i, and K_i = min(max_paths,
-|P_i|):
+For virtual link i with demand D_i and pool P_i, K_i is the pool size
+limited by any configured maximum and enforced endpoint cap.
 
 * y[i,k] in {0,1}, k = 2..K_i: link i uses k paths;
 * x[i,p,k] in {0,1}, p in P_i, k = 2..K_i: route p carries link i, which
@@ -242,12 +242,12 @@ def validate(graph, links: Sequence[VirtualLink], pools: Sequence[Sequence[Route
 
 
 class SimpleOp(Method):
-    """The path-pool restricted SiMPLE-OP program, one solve per request.
+    """Choose link-disjoint paths from a candidate pool per virtual link.
 
     ``backend`` is "highs", "gurobi" or a solve function with the signature of
-    `pathfit.solvers`. ``max_paths`` of None leaves the pool size as the only
-    limit on the paths of a link. ``statistics`` counts the outcome of every
-    request and adds up the solver time.
+    `pathfit.solvers`. With ``max_paths=None``, the pool size and any enforced
+    endpoint cap limit the selection. ``statistics`` counts decisions, solver
+    calls and total solve time separately.
     """
 
     name = "simple_op"

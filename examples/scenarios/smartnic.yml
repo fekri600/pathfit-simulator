@@ -1,9 +1,5 @@
-# Servers with different SmartNICs. Every value is an example.
-#
-# Half of the servers, drawn from a seed, have a SmartNIC that offloads four
-# paths. Two listed servers have none. The others offload two paths. With
-# `enforce: cap` a virtual link uses at most as many paths as both its servers
-# offload, and is rejected when that is fewer than two.
+# Example with per-server SmartNIC limits. Adjust the default, sample and
+# individual overrides independently. Listed servers override the sample.
 schema: 1
 name: smartnic
 topology:
@@ -32,7 +28,7 @@ smartnic:
   servers:
     - {server: [0, 0], limit: 0}
     - {server: [1, 3], limit: 0}
-  enforce: cap
+  enforce: cap                # use none to allow software paths beyond the limit
 cost:
   parameters: {lambda_s: 10, lambda_d: 10, lambda_soft: 100}
   split: "lambda_s * min(k, kappa) + lambda_soft * max(0, k - kappa)**2"

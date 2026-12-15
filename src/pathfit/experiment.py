@@ -1,4 +1,4 @@
-"""Online PathFit embedding from supplied requests, routes, and solver settings."""
+"""PathFit placement and evaluation of recorded requests and reservations."""
 
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
@@ -47,7 +47,7 @@ def plan_pathfit(
     *,
     disjointness: str = "switch",
 ) -> Embedding | None:
-    """Evaluate Algorithm 1 before committing any capacity.
+    """Plan a reliability-weighted placement without changing link capacity.
 
     ``disjointness`` is ``link`` when candidate routes may share a switch but
     no physical link, or ``switch`` for the stricter rule.

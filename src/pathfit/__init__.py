@@ -1,1 +1,1 @@
-"""NetworkX model for the PathFit experiment."""
+"""Configurable simulator for virtual link embedding in multi-homed Fat-Tree networks."""

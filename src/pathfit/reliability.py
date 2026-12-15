@@ -48,7 +48,7 @@ _FIELDS = {"constant": {"probability"}, "seeded": {"seed", "low", "high"}}
 
 
 def from_config(settings: Mapping) -> Provider:
-    """Build a provider from the ``reliability`` section of a study file."""
+    """Build a provider from the ``reliability`` section of a scenario file."""
     if not isinstance(settings, Mapping):
         raise ValueError("reliability must be a mapping")
     kind = settings.get("kind")

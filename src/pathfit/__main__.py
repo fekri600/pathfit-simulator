@@ -80,7 +80,7 @@ def select_outputs(result: dict, study: Study) -> dict:
 
 
 def scenario_commands(commands) -> None:
-    """Commands that read a scenario file and make their own decisions."""
+    """Register the commands that read a simulation scenario."""
     def add(name, help_text, method=False):
         command = commands.add_parser(name, help=help_text)
         command.add_argument("scenario", type=Path, help="scenario file (.yml)")
@@ -90,7 +90,7 @@ def scenario_commands(commands) -> None:
             command.add_argument("--method", required=True, choices=METHODS)
         return command
 
-    simulate = add("simulate", "run the scenario's methods on the same generated requests")
+    simulate = add("simulate", "run selected methods on generated requests or a trace")
     simulate.add_argument("--method", action="append", choices=METHODS,
                           help="run only this method; repeat the option for several")
     simulate.add_argument("--dry-run", action="store_true",
