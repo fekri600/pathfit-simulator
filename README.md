@@ -122,6 +122,7 @@ The run ends with `OK`.
 
 - [Scenario file](docs/scenario-file.md) — every section and option, with its default.
 - [Results](docs/results.md) — the meaning of every result field.
+- [Components and how they communicate](docs/components.md) — diagrams of the modules, one run, one request and the failure analysis.
 - [Included methods](docs/methods.md) — what the four methods do, and how to add your own.
 - [Cost equations](docs/cost-equations.md) — write the split and join cost formulas, and compare parameter values.
 - [Large scenarios and long runs](docs/long-runs.md) — run a prefix, then a full run with checkpoint and resume.
