@@ -1,4 +1,4 @@
-"""The multi-homed Fat-Tree described in the manuscript's Experiment section."""
+"""A Fat-Tree in which every server connects to all edge switches of its pod."""
 
 import argparse
 from collections import Counter

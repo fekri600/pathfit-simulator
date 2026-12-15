@@ -1,6 +1,6 @@
 """Full backup scheme: a primary route and a dedicated backup route per virtual link.
 
-Reconstruction choices, as the paper does not fix them:
+Choices this implementation makes where the scheme leaves them open:
 
 * Route choice. The two routes come from one `candidate_search` call with
   ``cap=2``: pairwise disjoint canonical routes, shortest first, the larger

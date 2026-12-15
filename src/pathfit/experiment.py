@@ -50,7 +50,7 @@ def plan_pathfit(
     """Evaluate Algorithm 1 before committing any capacity.
 
     ``disjointness`` is ``link`` when candidate routes may share a switch but
-    no physical link, as in the paper, or ``switch`` for the stricter rule.
+    no physical link, or ``switch`` for the stricter rule.
     """
     if disjointness not in DISJOINTNESS:
         raise ValueError("disjointness must be link or switch")
@@ -110,7 +110,7 @@ def split_join_cost(
     embedding: Embedding, *, offload_limit: int, software_penalty: float,
     split_factor: float = 10, join_factor: float = 10,
 ) -> float:
-    """Evaluate the manuscript cost equations using the supplied offload settings."""
+    """Evaluate the default cost equations using the supplied offload settings."""
     if offload_limit < 0 or not isfinite(software_penalty) or software_penalty < 0:
         raise ValueError("offload limit and software penalty must be finite and nonnegative")
     paths = len(embedding.links)
@@ -223,8 +223,8 @@ def evaluate_trace(
     """Run the trace, then fail the listed links one by one on the snapshot cohort.
 
     ``survivability_metric`` selects the curve reported as ``survivability``:
-    ``connectivity`` counts a link that keeps at least one embedded path, as in
-    the paper; ``full_recovery`` counts a link only while its surviving
+    ``connectivity`` counts a link that keeps at least one embedded path;
+    ``full_recovery`` counts a link only while its surviving
     reservations still cover the full demand. Both curves are always returned.
     """
     if survivability_metric not in SURVIVABILITY:

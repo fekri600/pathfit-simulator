@@ -28,7 +28,7 @@ def study_with(directory: str, **changes):
 
 
 class ModelOptionTests(unittest.TestCase):
-    def test_paper_options_accept_paths_that_share_a_switch(self):
+    def test_link_disjoint_option_accepts_paths_that_share_a_switch(self):
         study = load_study(STUDY)
         result = replay_pathfit(study, load_replay(RUN, study))
         self.assertEqual((result["evaluated"], result["admitted"]), (1, 1))

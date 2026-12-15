@@ -12,7 +12,7 @@ when no backup route uses e. On every physical link the ledger shows
 reserved = working load + B(e) and traffic = working load, where the working
 load is the sum of the demands of the primaries through the link.
 
-Reconstruction choices, as the paper does not fix them:
+Choices this implementation makes where the scheme leaves them open:
 
 * Route choice. The two routes come from one `candidate_search` call with
   ``cap=2``: disjoint canonical routes, shortest first, the larger bottleneck

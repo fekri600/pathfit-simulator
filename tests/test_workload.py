@@ -308,7 +308,7 @@ class SettingsTests(unittest.TestCase):
 
 
 class SummaryTests(unittest.TestCase):
-    def test_paper_capacity_budgets(self):
+    def test_capacity_budgets_of_degree_24_and_48(self):
         self.assertEqual(capacity_link_budget(24, 1000, 5.5), 7_540_364)
         self.assertEqual(capacity_link_budget(24, 1000, 55), 754_036)
         self.assertEqual(capacity_link_budget(48, 1000, 5.5), 120_645_818)

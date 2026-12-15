@@ -4,7 +4,7 @@ All methods run on the same Fat-Tree, see the same requests in the same order
 and face the same failed links. Each has its own copy of the network state.
 Each one protects a virtual link against the failure of any one physical link.
 
-The paper and the cited works leave several choices open. Each section lists
+The descriptions of these methods leave several choices open. Each section lists
 the choices this implementation makes, so that a result can be traced to them.
 
 ## PathFit (`pathfit`)

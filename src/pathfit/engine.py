@@ -27,7 +27,7 @@ class Simulation:
 
     Departures due at or before an arrival are released first. A request is
     admitted only when every one of its links is placed (``admission`` =
-    ``request``, as in the paper) or link by link (``link``). At the snapshot
+    ``request``) or link by link (``link``). At the snapshot
     time the admitted links that are still active are frozen as the cohort and
     the failure sequence is applied to them; arrivals and departures then
     continue. Without a snapshot time the cohort is frozen after the last

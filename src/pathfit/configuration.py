@@ -1,4 +1,4 @@
-"""Load the manuscript parameters and recorded inputs from YAML."""
+"""Load a study file and its recorded runs from YAML."""
 
 from dataclasses import dataclass
 from hashlib import sha256
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from .cost import PAPER_JOIN, PAPER_SPLIT, CostModel
+from .cost import DEFAULT_JOIN, DEFAULT_SPLIT, CostModel
 from .experiment import DISJOINTNESS, SURVIVABILITY, Request, Route
 from .topology import Link, Node, build_fat_tree, summarize
 
@@ -131,13 +131,13 @@ def choice(value, field: str, allowed: tuple[str, ...]) -> str:
 
 
 def load_cost(data) -> CostModel:
-    """Read the cost section: two factors for the paper equations, or text formulas."""
+    """Read the cost section: two factors for the default equations, or text formulas."""
     cost = mapping(data, "cost")
     if "split" in cost or "join" in cost:
         unknown = set(cost) - {"split", "join", "parameters"}
         if unknown:
             raise ValueError(f"cost has unknown keys: {', '.join(sorted(unknown))}")
-        return CostModel(cost.get("split", PAPER_SPLIT), cost.get("join", PAPER_JOIN),
+        return CostModel(cost.get("split", DEFAULT_SPLIT), cost.get("join", DEFAULT_JOIN),
                          dict(mapping(cost.get("parameters", {}), "cost.parameters")))
     split = number(cost.get("split_factor"), "cost.split_factor")
     join = number(cost.get("join_factor"), "cost.join_factor")

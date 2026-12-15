@@ -5,8 +5,8 @@ topology:
   degree: 6
   access_link_mbps: 1000
 model:
-  disjointness: link          # link (as in the paper) or switch
-  survivability: connectivity # connectivity (as in the paper) or full_recovery
+  disjointness: link          # link or switch
+  survivability: connectivity # connectivity or full_recovery
   admission: request          # request (all links of a request or none) or link
 workload:
   seed: 20261202

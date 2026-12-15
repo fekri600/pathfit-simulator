@@ -9,7 +9,7 @@ from pathfit.configuration import load_replay, load_study
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "config"
-STUDY = EXAMPLES / "paper.example.yml"
+STUDY = EXAMPLES / "study.example.yml"
 REPLAY = EXAMPLES / "replay.example.yml"
 
 

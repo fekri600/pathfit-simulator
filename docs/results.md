@@ -22,7 +22,7 @@ scenario file selects which of them are printed.
 | `method`, `repeat` | The method and the repeat number, from 0. |
 | `admission` | `request` or `link`, from the scenario. |
 | `submitted_requests`, `admitted_requests`, `request_acceptance_ratio` | Requests offered, requests admitted with all their links, and the ratio. |
-| `submitted_links`, `admitted_links`, `acceptance_ratio` | The same for virtual links. This is the paper's acceptance ratio. |
+| `submitted_links`, `admitted_links`, `acceptance_ratio` | The same for virtual links. |
 | `rejections` | Number of rejected virtual links per reason. |
 | `offered_demand_mbps`, `accepted_demand_mbps` | Summed demand of the offered and of the admitted links. |
 | `path_count_histogram` | Number of admitted links per number of selected paths. |
