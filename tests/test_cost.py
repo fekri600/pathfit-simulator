@@ -6,9 +6,9 @@ import unittest
 from unittest import mock
 
 from pathfit import cost
-from pathfit.cost import PAPER_JOIN, PAPER_SPLIT, CostModel, parse_formula
+from pathfit.cost import DEFAULT_JOIN, DEFAULT_SPLIT, CostModel, parse_formula
 
-PAPER = {"lambda_s": 10, "lambda_d": 10, "kappa": 2, "lambda_soft": 100}
+PARAMETERS = {"lambda_s": 10, "lambda_d": 10, "kappa": 2, "lambda_soft": 100}
 
 
 def model(split="0", join="0", **parameters):
@@ -19,39 +19,39 @@ def split_of(formula, traffic=(3.0, 1.0), reserved=(4.0, 4.0), demand=4.0, **par
     return model(formula, **parameters).evaluate(demand, traffic, reserved)[0]
 
 
-class PaperFormulaTests(unittest.TestCase):
-    def test_defaults_are_the_paper_equations(self):
-        self.assertEqual((CostModel().split, CostModel().join), (PAPER_SPLIT, PAPER_JOIN))
+class DefaultFormulaTests(unittest.TestCase):
+    def test_default_equations(self):
+        self.assertEqual((CostModel().split, CostModel().join), (DEFAULT_SPLIT, DEFAULT_JOIN))
 
     def test_split_below_at_and_above_the_offload_limit(self):
-        paper = CostModel(parameters=PAPER)
+        model = CostModel(parameters=PARAMETERS)
         for paths, expected in ((1, 10), (2, 20), (3, 120), (4, 420), (5, 920)):
             with self.subTest(paths=paths):
                 traffic = (2.0,) * paths
-                split, join = paper.evaluate(2.0 * paths, traffic, traffic)
+                split, join = model.evaluate(2.0 * paths, traffic, traffic)
                 self.assertEqual(split, expected)
                 self.assertEqual(join, 10 * 4 * paths)
 
     def test_worked_example(self):
-        self.assertEqual(CostModel(parameters=PAPER).evaluate(6, (2, 2, 2), (3, 3, 3)), (120, 120))
+        self.assertEqual(CostModel(parameters=PARAMETERS).evaluate(6, (2, 2, 2), (3, 3, 3)), (120, 120))
 
     def test_software_only(self):
-        paper = CostModel(parameters={**PAPER, "kappa": 0})
+        model = CostModel(parameters={**PARAMETERS, "kappa": 0})
         for paths in (1, 2, 3):
             with self.subTest(paths=paths):
-                split, _ = paper.evaluate(paths, (1,) * paths, (1,) * paths)
+                split, _ = model.evaluate(paths, (1,) * paths, (1,) * paths)
                 self.assertEqual(split, 100 * paths**2)
 
     def test_two_path_example_with_both_offload_limits(self):
-        paper = CostModel(parameters={"lambda_s": 10, "lambda_d": 10})
+        model = CostModel(parameters={"lambda_s": 10, "lambda_d": 10})
         join = 10 * (450**2 + 150**2)
-        self.assertEqual(paper.evaluate(600, (450, 150), (600, 600), kappa=2, lambda_soft=80),
+        self.assertEqual(model.evaluate(600, (450, 150), (600, 600), kappa=2, lambda_soft=80),
                          (20, join))
-        self.assertEqual(paper.evaluate(600, (450, 150), (600, 600), kappa=1, lambda_soft=80),
+        self.assertEqual(model.evaluate(600, (450, 150), (600, 600), kappa=1, lambda_soft=80),
                          (90, join))
 
     def test_results_are_floats(self):
-        for value in CostModel(parameters=PAPER).evaluate(6, (2, 2, 2), (3, 3, 3)):
+        for value in CostModel(parameters=PARAMETERS).evaluate(6, (2, 2, 2), (3, 3, 3)):
             self.assertIs(type(value), float)
 
 
@@ -114,7 +114,7 @@ class FormulaTests(unittest.TestCase):
                 self.assertAlmostEqual(split_of(formula), expected, places=12)
 
     def test_no_selected_paths(self):
-        self.assertEqual(CostModel(parameters=PAPER).evaluate(0, (), ()), (0, 0))
+        self.assertEqual(CostModel(parameters=PARAMETERS).evaluate(0, (), ()), (0, 0))
 
 
 class RejectedFormulaTests(unittest.TestCase):
@@ -196,7 +196,7 @@ class RejectedFormulaTests(unittest.TestCase):
             for name in self.BUILTIN_NAMES:
                 with self.subTest(name=name), self.assertRaises(ValueError):
                     CostModel(name, name).evaluate(1, (1,), (1,))
-            self.assertEqual(CostModel(parameters=PAPER).evaluate(6, (2, 2, 2), (3, 3, 3)),
+            self.assertEqual(CostModel(parameters=PARAMETERS).evaluate(6, (2, 2, 2), (3, 3, 3)),
                              (120, 120))
         system.assert_not_called()
 
@@ -265,11 +265,11 @@ class ResourceLimitTests(unittest.TestCase):
 
     def test_formulas_are_parsed_once(self):
         with mock.patch("pathfit.cost.ast.parse", wraps=ast.parse) as parse:
-            paper = CostModel(parameters=PAPER)
+            model = CostModel(parameters=PARAMETERS)
             self.assertEqual(parse.call_count, 2)
             for _ in range(5):
-                paper.evaluate(6, (2, 2, 2), (3, 3, 3))
-            paper.missing()
+                model.evaluate(6, (2, 2, 2), (3, 3, 3))
+            model.missing()
             self.assertEqual(parse.call_count, 2)
 
 
@@ -341,15 +341,15 @@ class ParameterTests(unittest.TestCase):
 
 class MissingTests(unittest.TestCase):
     def test_reports_undefined_names(self):
-        paper = CostModel(parameters={"lambda_s": 10, "lambda_d": 10})
-        self.assertEqual(paper.missing(), ["kappa", "lambda_soft"])
-        self.assertEqual(paper.missing(("kappa",)), ["lambda_soft"])
-        self.assertEqual(paper.missing(("kappa", "lambda_soft")), [])
-        self.assertEqual(paper.missing(["kappa", "lambda_soft", "unused"]), [])
+        model = CostModel(parameters={"lambda_s": 10, "lambda_d": 10})
+        self.assertEqual(model.missing(), ["kappa", "lambda_soft"])
+        self.assertEqual(model.missing(("kappa",)), ["lambda_soft"])
+        self.assertEqual(model.missing(("kappa", "lambda_soft")), [])
+        self.assertEqual(model.missing(["kappa", "lambda_soft", "unused"]), [])
 
     def test_defaults_and_complete_models(self):
         self.assertEqual(CostModel().missing(), ["kappa", "lambda_d", "lambda_s", "lambda_soft"])
-        self.assertEqual(CostModel(parameters=PAPER).missing(), [])
+        self.assertEqual(CostModel(parameters=PARAMETERS).missing(), [])
 
     def test_variables_and_functions_are_never_missing(self):
         formula = "k + active + demand + sum(beta) + len(reserved) + min(1, 2) + max(1, 2)"

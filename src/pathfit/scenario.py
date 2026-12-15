@@ -5,7 +5,7 @@ from pathlib import Path
 
 from . import failures, reliability, workload
 from .configuration import choice, integer, label, mapping, number, read_yaml
-from .cost import PAPER_JOIN, PAPER_SPLIT, CostModel
+from .cost import DEFAULT_JOIN, DEFAULT_SPLIT, CostModel
 from .engine import ADMISSION, COST_PATHS, SURVIVABILITY
 from .routing import DISJOINTNESS
 
@@ -104,7 +104,7 @@ def load_scenario(path: Path) -> Scenario:
         section = _only(mapping(data["cost"], "cost"), {"parameters", "split", "join", "paths"},
                         "cost")
         cost_paths = choice(section.get("paths", "selected"), "cost.paths", COST_PATHS)
-        cost = CostModel(section.get("split", PAPER_SPLIT), section.get("join", PAPER_JOIN),
+        cost = CostModel(section.get("split", DEFAULT_SPLIT), section.get("join", DEFAULT_JOIN),
                          dict(mapping(section.get("parameters", {}), "cost.parameters")))
 
     methods = {}

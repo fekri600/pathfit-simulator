@@ -1,25 +1,23 @@
 # PathFit experiments
 
 A simulator for survivable virtual link embedding in multi-homed Fat-Tree data
-center networks, built for the experiments of the PathFit paper. It generates
-online requests, embeds them with PathFit and three baseline methods, fails
-substrate links and reports acceptance, survivability, cost and decision time
-as JSON.
+center networks. It generates online requests, embeds them with PathFit and
+three baseline methods, fails substrate links and reports acceptance,
+survivability, cost and decision time as JSON.
 
 Every part is selected in one YAML **scenario file**: the topology, the
 workload, the path and admission rules, the failures, the cost equations, the
-methods and the results to print. The repository ships scenario files with the
-paper's options and small ones that run in seconds.
+methods and the results to print. The repository ships small scenario files
+that run in seconds and four for degree-24 and degree-48 topologies.
 
 > [!important]
-> The paper does not state every input of its experiments, for example the
-> arrival process, the seeds or two cost parameters. The shipped scenario files
-> mark those values as examples. Results of this simulator are its own; it is
-> not tuned to reproduce the paper's figures.
+> The values in the shipped scenario files are examples. Set the seeds, the
+> arrival process, the cost parameters and the other inputs to those of your
+> own study.
 
 ## Repository contents
 
-- `examples/scenarios/` — scenario files: `demo.yml`, `congested.yml` and four `paper-*.yml`.
+- `examples/scenarios/` — scenario files: `demo.yml`, `congested.yml` and four `degree-*.yml`.
 - `examples/config/` — a study file and a run file for the `replay` command.
 - `docs/scenario-file.md` — every section and option of a scenario file.
 - `docs/results.md` — every result field.
@@ -143,8 +141,8 @@ Copy `examples/scenarios/demo.yml` and change it. Its sections:
 ## Cost equations
 
 The `cost` section of a scenario file or a study file defines the split cost
-and the join cost of one accepted virtual link as formulas. The paper's
-equations are the default:
+and the join cost of one accepted virtual link as formulas. The default
+equations are:
 
 ```yaml
 cost:
@@ -169,27 +167,28 @@ of your study. A formula may use:
 Anything else in a formula is an error. A formula has at most 500 characters and
 must give one finite, nonnegative number.
 
-## Scenarios with the paper's options
+## Large scenarios
 
-Four files hold the paper's topologies and traffic classes:
+Four files describe degree-24 and degree-48 topologies with two traffic classes:
 
 | File | Degree | Demand (Mbps) | Virtual links offered |
 | --- | --- | --- | --- |
-| `paper-medium-mice.yml` | 24 | 1–10 | 7,540,364 |
-| `paper-medium-elephant.yml` | 24 | 10–100 | 754,036 |
-| `paper-large-mice.yml` | 48 | 1–10 | 120,645,818 |
-| `paper-large-elephant.yml` | 48 | 10–100 | 12,064,582 |
+| `degree-24-mice.yml` | 24 | 1–10 | 7,540,364 |
+| `degree-24-elephant.yml` | 24 | 10–100 | 754,036 |
+| `degree-48-mice.yml` | 48 | 1–10 | 120,645,818 |
+| `degree-48-elephant.yml` | 48 | 10–100 | 12,064,582 |
 
-Each file states at its top which values come from the paper and which are
-examples. They name `gurobi` as the SiMPLE-OP solver with the paper's 30-second
-limit; `--backend highs` uses the open-source solver instead.
+The number of virtual links offered is the total access bandwidth divided by
+the mean demand; every other value in these files is an example. They name
+`gurobi` as the SiMPLE-OP solver with a 30-second limit; `--backend highs` uses
+the open-source solver instead.
 
 These workloads are large. A run of more than 1,000,000 virtual links starts
 only with `--full`. Run a prefix first and read its `decision_seconds_per_link`
 to estimate the time of a full run:
 
 ```bash
-../pathfit-venv/bin/python -m pathfit compare examples/scenarios/paper-large-mice.yml \
+../pathfit-venv/bin/python -m pathfit compare examples/scenarios/degree-48-mice.yml \
   --limit 400 --backend highs
 ```
 
@@ -270,24 +269,24 @@ outputs: [acceptance_ratio, survivability, split_join_cost]
 ```
 
 - `disjointness` — `link` accepts candidate paths that share a switch but no
-  physical link, as the paper specifies. `switch` also forbids a shared switch.
-- `survivability` — which curve is reported as `survivability`. `connectivity`
-  is the paper's definition. All three curves are always computed.
+  physical link. `switch` also forbids a shared switch.
+- `survivability` — which curve is reported as `survivability`: `connectivity`
+  or `full_recovery`. All three curves are always computed.
 - `outputs` — the result fields to print, in that order. Without it, every
   field is printed.
 
-`replay --model paper` applies `link` and `connectivity` to one run, and
-`replay --model legacy` applies `switch` and `full_recovery`, whatever the study
+`replay --model link` applies `link` and `connectivity` to one run, and
+`replay --model switch` applies `switch` and `full_recovery`, whatever the study
 file says.
 
 A study file may give the cost as `split_factor` and `join_factor` instead of
-formulas. It then uses the paper's equations with those two factors, and each
+formulas. It then uses the default equations with those two factors, and each
 run file supplies `offload_limit` (kappa) and `software_penalty`
 (lambda_soft). A run file may also give these two values to replace the
 study's `kappa` and `lambda_soft` for that run.
 
 ```bash
-../pathfit-venv/bin/python -m pathfit --config examples/config/paper.example.yml \
+../pathfit-venv/bin/python -m pathfit --config examples/config/study.example.yml \
   replay examples/config/replay.example.yml
 ```
 
@@ -297,8 +296,8 @@ The example prints `"split_join_cost": 26.0` and the survivability curve
 
 ### Replay your own recorded runs
 
-1. Copy `examples/config/paper.example.yml` to `config/paper.yml` and replace
-   its values with the manuscript's parameters. `config/paper.yml` is the
+1. Copy `examples/config/study.example.yml` to `config/study.yml` and replace
+   its values with those of your study. `config/study.yml` is the
    default study file, so `--config` is not needed for it.
 2. Copy `examples/config/replay.example.yml` to a file under `config/` for each
    recorded run, and fill it from that run. Give every run of a scenario its

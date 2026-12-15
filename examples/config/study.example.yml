@@ -1,5 +1,5 @@
 # Synthetic example for exercising the input format.
-# Run: PYTHONPATH=src python -m pathfit --config examples/config/paper.example.yml check
+# Run: PYTHONPATH=src python -m pathfit --config examples/config/study.example.yml check
 independent_runs: 1
 topologies:
   demo:

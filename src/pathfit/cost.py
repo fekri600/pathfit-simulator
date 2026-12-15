@@ -14,8 +14,8 @@ VARIABLES = {
     "beta": "normal traffic on each selected path in Mbps (a list)",
     "reserved": "reserved bandwidth on each selected path in Mbps (a list)",
 }
-PAPER_SPLIT = "lambda_s * min(k, kappa) + lambda_soft * max(0, k - kappa)**2"
-PAPER_JOIN = "lambda_d * sum(beta**2)"
+DEFAULT_SPLIT = "lambda_s * min(k, kappa) + lambda_soft * max(0, k - kappa)**2"
+DEFAULT_JOIN = "lambda_d * sum(beta**2)"
 
 MAX_FORMULA_LENGTH = 500  # characters; also bounds the nesting depth
 
@@ -138,8 +138,8 @@ class CostModel:
     Both formulas are parsed and checked once, when the model is created.
     """
 
-    split: str = PAPER_SPLIT
-    join: str = PAPER_JOIN
+    split: str = DEFAULT_SPLIT
+    join: str = DEFAULT_JOIN
     parameters: dict = field(default_factory=dict)
 
     def __post_init__(self):

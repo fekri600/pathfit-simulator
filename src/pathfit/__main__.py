@@ -26,7 +26,7 @@ def check_study(study: Study) -> dict:
     return {"config_sha256": study.digest, "scenarios": scenarios, "methods": study.methods}
 
 
-MODELS = {"legacy": ("switch", "full_recovery"), "paper": ("link", "connectivity")}
+MODELS = {"switch": ("switch", "full_recovery"), "link": ("link", "connectivity")}
 
 
 def replay_pathfit(study: Study, replay: Replay, *, disjointness: str | None = None,
@@ -174,7 +174,7 @@ SCENARIO_COMMANDS = {
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=Path("config/paper.yml"))
+    parser.add_argument("--config", type=Path, default=Path("config/study.yml"))
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check", help="validate the YAML and list missing recorded runs")
     topology = commands.add_parser("topology", help="build one configured topology")
@@ -182,8 +182,8 @@ def main() -> None:
     replay = commands.add_parser("replay", help="verify a recorded PathFit run")
     replay.add_argument("file", type=Path)
     replay.add_argument("--model", choices=sorted(MODELS),
-                        help="override the study's model options: paper uses link-disjoint "
-                             "paths and connectivity survivability, legacy uses "
+                        help="override the study's model options: link uses link-disjoint "
+                             "paths and connectivity survivability, switch uses "
                              "switch-disjoint paths and full-recovery survivability")
     scenario_commands(commands)
     args = parser.parse_args()

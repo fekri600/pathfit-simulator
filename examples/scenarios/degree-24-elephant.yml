@@ -1,20 +1,16 @@
-# The paper's medium-scale topology with elephant flows.
+# A degree-24 Fat-Tree with elephant flows.
 #
-# From the paper: the degree, the link capacities, the demand range, the number
-# of virtual links offered, uniform endpoint pairing, link-disjoint paths,
-# request-level admission, connectivity survivability, the two cost factors and
-# the 30-second solver limit.
-#
-# Example values, which the paper does not give: the seeds, the links per
+# The number of virtual links offered is the total access bandwidth divided by
+# the mean demand. Every other value is an example: the seeds, the links per
 # request, the arrival and holding times, the path cap, the path failure
-# probabilities, the number of failed links, lambda_soft, kappa and the
-# SiMPLE-OP path pool. Replace them with the values of your study.
+# probabilities, the number of failed links, the cost parameters and the
+# SiMPLE-OP options. Replace them with the values of your study.
 #
-# This workload is far above the size that runs without --full. Try it with
-#   python -m pathfit simulate examples/scenarios/paper-medium-elephant.yml --dry-run
-#   python -m pathfit simulate examples/scenarios/paper-medium-elephant.yml --limit 2000
+# This workload is large. Try it with
+#   python -m pathfit simulate examples/scenarios/degree-24-elephant.yml --dry-run
+#   python -m pathfit simulate examples/scenarios/degree-24-elephant.yml --limit 2000
 schema: 1
-name: paper-medium-elephant
+name: degree-24-elephant
 topology:
   degree: 24
   access_link_mbps: 1000

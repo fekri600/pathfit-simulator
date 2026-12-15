@@ -34,8 +34,8 @@ is never ignored.
 
 | Key | Values | Default | Meaning |
 | --- | --- | --- | --- |
-| `disjointness` | `link`, `switch` | `link` | `link`: the paths of one virtual link share no physical link and may share a switch, as in the paper. `switch`: they share no switch either. |
-| `admission` | `request`, `link` | `request` | `request`: a request is admitted only when all its virtual links are embedded, as in the paper. `link`: each virtual link is decided alone. |
+| `disjointness` | `link`, `switch` | `link` | `link`: the paths of one virtual link share no physical link and may share a switch. `switch`: they share no switch either. |
+| `admission` | `request`, `link` | `request` | `request`: a request is admitted only when all its virtual links are embedded. `link`: each virtual link is decided alone. |
 | `survivability` | `connectivity`, `full_recovery` | `connectivity` | Which failure curve is reported as `survivability`. Both are always computed. |
 
 ## `workload`
