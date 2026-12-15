@@ -1,0 +1,23 @@
+# Synthetic trace for demonstrating YAML replay.
+scenario: demo
+run_id: demo-run
+source: Synthetic example
+snapshot_time: 1
+offload_limit: 2
+software_penalty: 5
+failure_sequence:
+  - [[server, 0, 0], [edge, 0, 0]]
+  - [[server, 0, 0], [edge, 0, 1]]
+requests:
+  - id: flow
+    source: [server, 0, 0]
+    destination: [server, 0, 1]
+    demand_mbps: 4
+    arrival: 0
+    departure: 2
+    paths:
+      - nodes: [[server, 0, 0], [edge, 0, 0], [server, 0, 1]]
+        failure_probability: 0
+      - nodes: [[server, 0, 0], [edge, 0, 1], [server, 0, 1]]
+        failure_probability: 0
+    reservations_mbps: [4, 4]

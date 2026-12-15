@@ -1,0 +1,30 @@
+# Synthetic example for exercising the input format.
+# Run: PYTHONPATH=src python -m pathfit --config examples/config/paper.example.yml check
+independent_runs: 1
+topologies:
+  demo:
+    degree: 4
+    access_link_mbps: 20
+    fabric_link_mbps: 40
+    servers: 16
+    switches: 20
+    links: 64
+workloads:
+  demo:
+    min_demand_mbps: 2
+    max_demand_mbps: 6
+    mean_demand_mbps: 4
+    endpoint_pairing: uniform
+cost:
+  split_factor: 1
+  join_factor: 3
+methods:
+  pathfit: {reference: Synthetic example}
+  fbs: {reference: Synthetic example}
+  sbs: {reference: Synthetic example}
+  simple_op: {reference: Synthetic example, solver: gurobi, time_limit_seconds: 1}
+scenarios:
+  demo:
+    topology: demo
+    workload: demo
+    replay_files: [replay.example.yml]
