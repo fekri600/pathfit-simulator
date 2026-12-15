@@ -111,6 +111,10 @@ Name each method to run. Options are given per method; `{}` uses the defaults.
 | `sbs` | `attempts` (default `1`): how many route choices are tried for one virtual link. |
 | `simple_op` | `backend` (`highs` or `gurobi`, default `highs`), `time_limit_seconds` (default `30`), `mip_gap` (default `0`), `path_pool` (default `4`), `pool_rounds` (default `2`), `max_paths` (default: the pool size), `weights` (`{bandwidth, split, hops}`), `seed`. |
 
+> [!note]
+> The `gurobi` solver needs the `gurobipy` package and a Gurobi licence. The
+> `highs` solver needs neither.
+
 [Methods](methods.md) describes what each method does.
 
 ## `repeats`
