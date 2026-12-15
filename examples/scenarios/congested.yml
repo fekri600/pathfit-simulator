@@ -1,0 +1,27 @@
+# A small scenario with too little capacity, so every method rejects some requests.
+# Every value is an example.
+schema: 1
+name: congested
+topology:
+  degree: 4
+  access_link_mbps: 100
+workload:
+  seed: 5
+  link_budget: 300
+  links_per_request: {min: 1, max: 3}
+  demand_mbps: {distribution: uniform_integer, min: 20, max: 60}
+  interarrival: {distribution: exponential, mean: 1}
+  holding: {distribution: exponential, mean: 15}
+failures:
+  kind: sampled
+  count: 4
+  seed: 5
+  tiers: [access]
+cost:
+  parameters: {lambda_s: 10, lambda_d: 10, lambda_soft: 100, kappa: 2}
+methods:
+  pathfit: {}
+  fbs: {}
+  sbs: {}
+  simple_op: {backend: highs, time_limit_seconds: 10}
+outputs: [acceptance_ratio, request_acceptance_ratio, rejections, survivability, split_join_cost]

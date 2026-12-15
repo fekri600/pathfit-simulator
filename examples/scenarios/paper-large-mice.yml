@@ -1,0 +1,54 @@
+# The paper's large-scale topology with mice flows.
+#
+# From the paper: the degree, the link capacities, the demand range, the number
+# of virtual links offered, uniform endpoint pairing, link-disjoint paths,
+# request-level admission, connectivity survivability, the two cost factors and
+# the 30-second solver limit.
+#
+# Example values, which the paper does not give: the seeds, the links per
+# request, the arrival and holding times, the path cap, the path failure
+# probabilities, the number of failed links, lambda_soft, kappa and the
+# SiMPLE-OP path pool. Replace them with the values of your study.
+#
+# This workload is far above the size that runs without --full. Try it with
+#   python -m pathfit simulate examples/scenarios/paper-large-mice.yml --dry-run
+#   python -m pathfit simulate examples/scenarios/paper-large-mice.yml --limit 2000
+schema: 1
+name: paper-large-mice
+topology:
+  degree: 48
+  access_link_mbps: 1000
+model:
+  disjointness: link
+  survivability: connectivity
+  admission: request
+workload:
+  seed: 1
+  link_budget: 120645818
+  links_per_request: {min: 1, max: 4}
+  demand_mbps: {distribution: uniform_integer, min: 1, max: 10}
+  interarrival: {distribution: exponential, mean: 1}
+  holding: {distribution: exponential, mean: 1000}
+routing:
+  path_cap: 24
+reliability:
+  kind: seeded
+  seed: 1
+  low: 0.0
+  high: 0.05
+failures:
+  kind: sampled
+  count: 20
+  seed: 1
+snapshot: last_arrival
+cost:
+  parameters: {lambda_s: 10, lambda_d: 10, lambda_soft: 100, kappa: 4}
+  split: "lambda_s * min(k, kappa) + lambda_soft * max(0, k - kappa)**2"
+  join: "lambda_d * sum(beta**2)"
+  paths: selected
+methods:
+  pathfit: {}
+  fbs: {}
+  sbs: {}
+  simple_op: {backend: gurobi, time_limit_seconds: 30, path_pool: 6, max_paths: 4}
+repeats: 1

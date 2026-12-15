@@ -1,0 +1,38 @@
+# A small scenario that runs in seconds. Every value is an example.
+schema: 1
+name: demo
+topology:
+  degree: 6
+  access_link_mbps: 1000
+model:
+  disjointness: link          # link (as in the paper) or switch
+  survivability: connectivity # connectivity (as in the paper) or full_recovery
+  admission: request          # request (all links of a request or none) or link
+workload:
+  seed: 20261202
+  link_budget: 200
+  links_per_request: 2
+  demand_mbps: {distribution: uniform_integer, min: 1, max: 10}
+  interarrival: {distribution: exponential, mean: 1}
+  holding: {distribution: exponential, mean: 10}
+routing:
+  path_cap: 3                 # most paths one virtual link may use
+reliability:
+  kind: constant
+  probability: 0
+failures:
+  kind: sampled
+  count: 6
+  seed: 7
+snapshot: last_arrival
+cost:
+  parameters: {lambda_s: 10, lambda_d: 10, lambda_soft: 100, kappa: 2}
+  split: "lambda_s * min(k, kappa) + lambda_soft * max(0, k - kappa)**2"
+  join: "lambda_d * sum(beta**2)"
+  paths: selected             # selected counts standby paths in k, active does not
+methods:
+  pathfit: {}
+  fbs: {}
+  sbs: {}
+  simple_op: {backend: highs, time_limit_seconds: 30, path_pool: 4}
+repeats: 1
