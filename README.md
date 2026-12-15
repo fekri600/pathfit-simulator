@@ -3,7 +3,8 @@
 A simulator for survivable virtual link embedding in multi-homed Fat-Tree data
 center networks. You describe a study in one YAML **scenario file**; the
 simulator generates online requests, embeds them, fails substrate links and
-prints acceptance, survivability, cost and decision time as JSON.
+prints acceptance, survivability, cost and decision time as JSON. Each server
+can have a SmartNIC with its own offload limit.
 
 Four embedding methods are included as examples: PathFit, full backup, shared
 backup and SiMPLE-OP. They run on the same requests and the same failed links,
@@ -98,7 +99,7 @@ option for several.
 
 Copy `examples/scenarios/demo.yml` and change its values. Each section sets one
 part of the study: `topology`, `model`, `workload`, `routing`, `reliability`,
-`failures`, `snapshot`, `cost`, `methods`, `repeats` and `outputs`. The
+`failures`, `snapshot`, `smartnic`, `cost`, `methods`, `repeats` and `outputs`. The
 `outputs` list selects the results that are printed.
 
 > [!important]
@@ -124,6 +125,7 @@ The run ends with `OK`.
 - [Results](docs/results.md) — the meaning of every result field.
 - [Components and how they communicate](docs/components.md) — diagrams of the modules, one run, one request and the failure analysis.
 - [Included methods](docs/methods.md) — what the four methods do, and how to add your own.
+- [SmartNICs](docs/smartnics.md) — give each server a SmartNIC offload limit, and choose whether it limits the paths.
 - [Cost equations](docs/cost-equations.md) — write the split and join cost formulas, and compare parameter values.
 - [Large scenarios and long runs](docs/long-runs.md) — run a prefix, then a full run with checkpoint and resume.
 - [Record and check a run](docs/check-a-run.md) — record decisions, recompute a run from them, and reuse a request stream.

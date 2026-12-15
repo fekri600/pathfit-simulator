@@ -21,6 +21,9 @@ The parameter values are examples.
 - `k`, the number of selected paths, and `active`, the number that carry
   normal traffic.
 - `demand`, the requested bandwidth in Mbps.
+- With a `smartnic` section: `kappa`, `kappa_source` and `kappa_destination`,
+  the offload limits of the link's servers. [SmartNICs](smartnics.md) explains
+  them.
 - `beta` and `reserved`, the normal traffic and the reservation on each path in
   Mbps. These are lists: arithmetic applies to each element, and `sum(...)`
   adds them up.

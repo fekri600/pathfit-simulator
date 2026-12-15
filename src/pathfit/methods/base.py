@@ -22,6 +22,14 @@ class Method:
     """
 
     name = "method"
+    link_path_cap = None  # set by the engine: virtual link -> most paths it may use
+
+    def path_cap_for(self, link: VirtualLink, configured: int | None) -> int | None:
+        """The smaller of the configured cap and the cap of this link's endpoints."""
+        if self.link_path_cap is None:
+            return configured
+        cap = self.link_path_cap(link)
+        return cap if configured is None else min(configured, cap)
 
     def start(self, graph: nx.Graph, ledger: Ledger) -> None:
         """Bind the method to the substrate and the ledger of one run."""

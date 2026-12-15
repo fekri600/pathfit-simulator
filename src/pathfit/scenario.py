@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import failures, reliability, workload
+from . import failures, reliability, smartnic, workload
 from .configuration import choice, integer, label, mapping, number, read_yaml
 from .cost import DEFAULT_JOIN, DEFAULT_SPLIT, CostModel
 from .engine import ADMISSION, COST_PATHS, SURVIVABILITY
@@ -11,7 +11,7 @@ from .routing import DISJOINTNESS
 
 METHODS = ("pathfit", "fbs", "sbs", "simple_op")
 SECTIONS = {"schema", "name", "topology", "model", "workload", "trace", "routing", "reliability",
-            "failures", "snapshot", "cost", "methods", "repeats", "outputs"}
+            "failures", "snapshot", "smartnic", "cost", "methods", "repeats", "outputs"}
 SIMPLE_OP_OPTIONS = {"backend", "time_limit_seconds", "mip_gap", "max_paths", "path_pool",
                      "pool_rounds", "weights", "seed"}
 METHOD_OPTIONS = {"pathfit": set(), "fbs": set(), "sbs": {"attempts"},
@@ -33,6 +33,7 @@ class Scenario:
     reliability: dict
     failures: object
     snapshot_time: float | None
+    smartnic: object | None
     cost: CostModel | None
     cost_paths: str
     methods: dict
@@ -98,6 +99,11 @@ def load_scenario(path: Path) -> Scenario:
         snapshot_time = number(_only(mapping(snapshot, "snapshot"), {"time"}, "snapshot")
                                .get("time"), "snapshot.time")
 
+    nics = None
+    if "smartnic" in data:
+        nics = smartnic.load_settings(mapping(data["smartnic"], "smartnic"))
+        smartnic.Fleet(degree, nics)  # reject servers that are not in the topology
+
     cost = None
     cost_paths = "selected"
     if "cost" in data:
@@ -106,6 +112,9 @@ def load_scenario(path: Path) -> Scenario:
         cost_paths = choice(section.get("paths", "selected"), "cost.paths", COST_PATHS)
         cost = CostModel(section.get("split", DEFAULT_SPLIT), section.get("join", DEFAULT_JOIN),
                          dict(mapping(section.get("parameters", {}), "cost.parameters")))
+        if nics is not None and "kappa" in cost.parameters:
+            raise ValueError("cost.parameters must not define kappa when a smartnic section "
+                             "is present; each server's offload limit is used")
 
     methods = {}
     for name, options in mapping(data.get("methods"), "methods").items():
@@ -123,7 +132,7 @@ def load_scenario(path: Path) -> Scenario:
         outputs = tuple(outputs)
     return Scenario(label(data.get("name"), "name"), degree, access, disjointness, survivability,
                     admission, settings, trace, path_cap, search_budget, reliable,
-                    failure_settings, snapshot_time, cost, cost_paths, methods,
+                    failure_settings, snapshot_time, nics, cost, cost_paths, methods,
                     integer(data.get("repeats", 1), "repeats", 1), outputs, digest)
 
 

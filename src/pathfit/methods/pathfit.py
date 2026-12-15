@@ -19,7 +19,7 @@ class PathFit(Method):
         self.failure_probability = failure_probability or constant(0.0)
 
     def place(self, link: VirtualLink, tie_break: int) -> Placement | Rejection:
-        search = candidate_search(self.graph, link.source, link.destination, cap=self.path_cap,
+        search = candidate_search(self.graph, link.source, link.destination, cap=self.path_cap_for(link, self.path_cap),
                                   disjointness=self.disjointness, tie_break=tie_break,
                                   search_budget=self.search_budget)
         if len(search.routes) < 2:

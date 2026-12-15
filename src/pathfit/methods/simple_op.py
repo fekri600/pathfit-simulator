@@ -99,8 +99,15 @@ def path_limit(pool_size: int, max_paths: int | None) -> int:
     return pool_size if max_paths is None else min(max_paths, pool_size)
 
 
+def _caps(max_paths, count: int) -> list:
+    """One path limit per link, from a single limit or a sequence of them."""
+    if max_paths is None or isinstance(max_paths, int):
+        return [max_paths] * count
+    return list(max_paths)
+
+
 def formulate(links: Sequence[VirtualLink], pools: Sequence[Sequence[Route]],
-              residual: Callable[[Link], float], *, max_paths: int | None = None,
+              residual: Callable[[Link], float], *, max_paths=None,
               weights: Mapping[str, float] = WEIGHTS) -> Formulation:
     """Build the program of the module docstring."""
     objective: list[float] = []
@@ -108,9 +115,10 @@ def formulate(links: Sequence[VirtualLink], pools: Sequence[Sequence[Route]],
     y: dict[tuple[int, int], int] = {}
     x: dict[tuple[int, int, int], int] = {}
     load: dict[Link, tuple[list[int], list[float]]] = {}
+    caps = _caps(max_paths, len(links))
     for position, (link, pool) in enumerate(zip(links, pools)):
         paths = [route_links(route) for route in pool]
-        sizes = range(2, path_limit(len(pool), max_paths) + 1)
+        sizes = range(2, path_limit(len(pool), caps[position]) + 1)
         for k in sizes:
             y[position, k] = len(objective)
             objective.append(0.0)
@@ -193,7 +201,7 @@ def cost(links: Sequence[VirtualLink], selections: Sequence[Sequence[Route]],
 
 def validate(graph, links: Sequence[VirtualLink], pools: Sequence[Sequence[Route]],
              selections: Sequence[Sequence[Route]], residual: Callable[[Link], float], *,
-             max_paths: int | None = None, tolerance: float = TOLERANCE) -> None:
+             max_paths=None, tolerance: float = TOLERANCE) -> None:
     """Check chosen routes against every constraint; raise RuntimeError on a violation.
 
     Works from the routes alone and shares nothing with `formulate`.
@@ -201,12 +209,12 @@ def validate(graph, links: Sequence[VirtualLink], pools: Sequence[Sequence[Route
     if not len(links) == len(pools) == len(selections):
         raise RuntimeError("the solution does not cover every link of the request")
     load: dict[Link, list[float]] = {}
-    for link, pool, routes in zip(links, pools, selections):
+    for link, pool, routes, cap in zip(links, pools, selections, _caps(max_paths, len(links))):
         name = f"link {link.link_id!r}"
         count = len(routes)
         if count < 2:
             raise RuntimeError(f"{name}: {count} paths selected, at least two are needed")
-        if count > path_limit(len(pool), max_paths):
+        if count > path_limit(len(pool), cap):
             raise RuntimeError(f"{name}: {count} paths selected, above the limit")
         if len(set(routes)) != count:
             raise RuntimeError(f"{name}: a route is selected twice")
@@ -297,7 +305,8 @@ class SimpleOp(Method):
         """
         pool: list[Route] = []
         exhausted = False
-        most = path_limit(min(self.path_pool, self.graph.graph["degree"] // 2), self.max_paths)
+        most = path_limit(min(self.path_pool, self.graph.graph["degree"] // 2),
+                          self.path_cap_for(link, self.max_paths))
         floor = max(0.0, link.demand_mbps / max(1, most - 1) - TOLERANCE) if wide_enough else 0.0
         for round_number in range(self.pool_rounds):
             search = candidate_search(self.graph, link.source, link.destination,
@@ -337,8 +346,8 @@ class SimpleOp(Method):
                 return Rejection(reason, link.link_id)
             pools.append(pool)
         residual = self.ledger.residual
-        formulation = formulate(links, pools, residual, max_paths=self.max_paths,
-                                weights=self.weights)
+        caps = [self.path_cap_for(link, self.max_paths) for link in links]
+        formulation = formulate(links, pools, residual, max_paths=caps, weights=self.weights)
         result = self._solve(formulation.problem, time_limit_seconds=self.time_limit_seconds,
                              mip_gap=self.mip_gap, seed=self.seed)
         self.statistics["solves"] += 1
@@ -355,7 +364,7 @@ class SimpleOp(Method):
                                f"{result.status!r}: {result.message}")
         try:
             selections = decode(formulation, result.values, pools)
-            validate(self.graph, links, pools, selections, residual, max_paths=self.max_paths)
+            validate(self.graph, links, pools, selections, residual, max_paths=caps)
         except RuntimeError as error:
             self._count("invalid_solution")
             raise RuntimeError(f"the {self.backend} backend returned a point that fails "

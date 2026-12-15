@@ -14,6 +14,7 @@ from .ledger import Ledger
 from .methods.base import Method
 from .model import Placement, Rejection, VirtualLink, VirtualRequest
 from .routing import route_links
+from .smartnic import COST_NAMES, REJECTION, Fleet
 from .topology import Link
 
 ADMISSION = ("request", "link")
@@ -38,7 +39,7 @@ class Simulation:
                  cost_overrides: dict | None = None, cost_paths: str = "selected",
                  admission: str = "request", survivability: str = "connectivity",
                  snapshot_time: float | None = None, failures: Sequence[Link] = (),
-                 tie_break_seed: int = 0, clock=perf_counter):
+                 tie_break_seed: int = 0, smartnic: Fleet | None = None, clock=perf_counter):
         if admission not in ADMISSION:
             raise ValueError("admission must be request or link")
         if survivability not in SURVIVABILITY:
@@ -50,13 +51,20 @@ class Simulation:
         self.graph, self.method = graph, method
         self.ledger = Ledger(graph)
         method.start(graph, self.ledger)
+        self.smartnic = smartnic
+        if smartnic is not None and smartnic.enforce == "cap":
+            method.link_path_cap = smartnic.path_cap
         self.cost, self.cost_overrides = cost, dict(cost_overrides or {})
         self.cost_paths, self.admission, self.survivability = cost_paths, admission, survivability
         self.snapshot_time, self.failures = snapshot_time, tuple(failures)
         self.tie_break_seed, self.clock = tie_break_seed, clock
         self.cost_problem = None
         if cost is not None:
-            missing = cost.missing(tuple(self.cost_overrides))
+            if smartnic is not None and "kappa" in cost.parameters:
+                raise ValueError("cost.parameters must not define kappa when a smartnic "
+                                 "section is present; each server's offload limit is used")
+            known = COST_NAMES if smartnic is not None else ()
+            missing = cost.missing((*self.cost_overrides, *known))
             if missing:
                 self.cost_problem = f"cost formulas use undefined names: {', '.join(missing)}"
         self.active: dict[str, list[Placement]] = {}
@@ -93,6 +101,9 @@ class Simulation:
             for link in request.links]
         placements = []
         for offset, part in enumerate(parts):
+            if self.smartnic is not None and not all(map(self.smartnic.allows, part.links)):
+                self.rejections[REJECTION] += len(part.links)
+                continue
             started = self.clock()
             self.ledger.begin()
             try:
@@ -116,6 +127,7 @@ class Simulation:
             self.sums["join_cost"] += join
             self.sums["accepted_demand_mbps"] += placement.link.demand_mbps
             self.path_counts[len(placement.paths)] += 1
+            self._offload(placement)
             if self.observer:
                 self.observer(placement)
         self.counts["admitted_links"] += len(placements)
@@ -178,8 +190,29 @@ class Simulation:
             kept = [index for index, rate in enumerate(traffic) if rate > 0]
             traffic = tuple(traffic[index] for index in kept)
             reserved = tuple(reserved[index] for index in kept)
-        return self.cost.evaluate(placement.link.demand_mbps, traffic, reserved,
-                                  **self.cost_overrides)
+        demand = placement.link.demand_mbps
+        if self.smartnic is None:
+            return self.cost.evaluate(demand, traffic, reserved, **self.cost_overrides)
+        # The source SmartNIC splits and the destination SmartNIC joins.
+        ends = self.smartnic.cost_values(placement.link)
+        split, _ = self.cost.evaluate(demand, traffic, reserved, **{
+            **ends, "kappa": ends["kappa_source"], **self.cost_overrides})
+        _, join = self.cost.evaluate(demand, traffic, reserved, **{
+            **ends, "kappa": ends["kappa_destination"], **self.cost_overrides})
+        return split, join
+
+    def _offload(self, placement: Placement) -> None:
+        """Count the paths of an admitted link that its SmartNICs cannot offload."""
+        if self.smartnic is None:
+            return
+        paths = len(placement.paths)
+        if self.cost_paths == "active":
+            paths = sum(rate > 0 for rate in placement.traffic_mbps)
+        for end, node in (("source", placement.link.source),
+                          ("destination", placement.link.destination)):
+            excess = max(0, paths - self.smartnic.limit(node))
+            self.counts[f"links_over_{end}_limit"] += excess > 0
+            self.counts[f"software_paths_at_{end}"] += excess
 
     def _freeze(self, moment: float) -> None:
         self._release_until(moment)
@@ -243,6 +276,11 @@ class Simulation:
             "decision_seconds_per_link": _ratio(sums["decision_seconds"], links),
             "decision_seconds_per_request": _ratio(sums["decision_seconds"],
                                                    counts["submitted_requests"]),
+            "smartnic": None if self.smartnic is None else {
+                **self.smartnic.summary(),
+                **{name: counts[name] for name in (
+                    "links_over_source_limit", "links_over_destination_limit",
+                    "software_paths_at_source", "software_paths_at_destination")}},
             "method_statistics": getattr(self.method, "statistics", None),
         }
 

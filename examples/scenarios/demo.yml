@@ -25,8 +25,11 @@ failures:
   count: 6
   seed: 7
 snapshot: last_arrival
+smartnic:
+  default_limit: 2            # paths the SmartNIC of each server offloads; 0 = no SmartNIC
+  enforce: none               # none (cost only) or cap (limits the paths of a link)
 cost:
-  parameters: {lambda_s: 10, lambda_d: 10, lambda_soft: 100, kappa: 2}
+  parameters: {lambda_s: 10, lambda_d: 10, lambda_soft: 100}
   split: "lambda_s * min(k, kappa) + lambda_soft * max(0, k - kappa)**2"
   join: "lambda_d * sum(beta**2)"
   paths: selected             # selected counts standby paths in k, active does not

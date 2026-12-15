@@ -18,6 +18,7 @@ is never ignored.
 | `reliability` | no | Failure probability the embedding assigns to a path. |
 | `failures` | no | Links that fail, in order. |
 | `snapshot` | no | When the failures are applied. |
+| `smartnic` | no | The SmartNIC of each server. |
 | `cost` | no | Split and join cost formulas. |
 | `methods` | yes | Methods to run, with their options. |
 | `repeats` | no | Number of independent repeats. Default `1`. |
@@ -91,6 +92,11 @@ Every method receives the same failure sequence. Failed links stay failed.
 `last_arrival` (the default) freezes the admitted, still active virtual links
 right after the last request arrives. `{time: t}` freezes those active at time
 `t`. The failures are applied to this frozen set only.
+
+## `smartnic`
+
+Which servers have a SmartNIC and how many paths each one offloads.
+[SmartNICs](smartnics.md) describes the options and their effect.
 
 ## `cost`
 

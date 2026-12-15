@@ -23,6 +23,7 @@ flowchart TB
         workload["workload<br/>request stream or trace"]
         failset["failures<br/>failure sequence"]
         reliability["reliability<br/>path failure probabilities"]
+        smartnic["smartnic<br/>offload limit of every server"]
     end
 
     subgraph core [Simulation core]
@@ -55,6 +56,8 @@ flowchart TB
     runner --> topology
     runner --> workload
     runner --> failset
+    runner --> smartnic
+    smartnic -- "limits, path cap" --> engine
     topology -- "graph" --> engine
     workload -- "requests" --> runner
     failset -- "failed links" --> engine
@@ -64,7 +67,8 @@ flowchart TB
 
     engine -- "place_request, remove" --> base
     engine -- "begin, commit, rollback" --> ledger
-    engine -- "evaluate(placement)" --> cost
+    engine -- "evaluate(placement, limits)" --> cost
+    engine -- "path cap per link" --> base
     engine -- "evaluate(cohort)" --> analysis
     analysis -- "delivered(cohort, failed)" --> base
 
@@ -96,6 +100,7 @@ flowchart TB
 | `failures` | Produces the failure sequence, and measures the snapshot after each failed link. |
 | `engine` | Processes the requests in arrival order and collects the results. |
 | `ledger` | Records what each admitted virtual link reserves, and refuses any overbooking. |
+| `smartnic` | Gives the offload limit of every server, and the path cap of a virtual link. |
 | `cost` | Evaluates the split and join formulas for one admitted virtual link. |
 | `methods` | One class per embedding method, all behind the `Method` interface. |
 | `routing` | Finds disjoint candidate routes between two servers. |
@@ -116,7 +121,7 @@ sequenceDiagram
     participant CLI as __main__
     participant Scenario as scenario
     participant Runner as runner
-    participant Inputs as topology, workload, failures
+    participant Inputs as topology, workload, failures, smartnic
     participant Engine as engine
 
     User->>CLI: simulate scenario.yml
@@ -125,9 +130,9 @@ sequenceDiagram
     CLI->>Runner: simulate(scenario)
     loop each repeat and each method
         Runner->>Scenario: build_method(name)
-        Runner->>Inputs: build graph, failure sequence, request stream
-        Inputs-->>Runner: graph, failed links, requests
-        Runner->>Engine: Simulation(graph, method, cost, failed links)
+        Runner->>Inputs: build graph, failure sequence, request stream, SmartNICs
+        Inputs-->>Runner: graph, failed links, requests, SmartNIC limits
+        Runner->>Engine: Simulation(graph, method, cost, failed links, SmartNICs)
         loop each request
             Runner->>Engine: offer(request)
             opt checkpoint is due
@@ -146,10 +151,13 @@ sequenceDiagram
 
 The engine admits a request only when the method embeds all its virtual links.
 With `admission: link` the engine offers each virtual link on its own instead.
+The `smartnic` steps run only when the scenario has a `smartnic` section, and
+the checks before placement only with `enforce: cap`.
 
 ```mermaid
 sequenceDiagram
     participant Engine as engine
+    participant Nic as smartnic
     participant Method as method
     participant Routing as routing
     participant Ledger as ledger
@@ -160,9 +168,14 @@ sequenceDiagram
         Engine->>Method: remove(placement)
         Method->>Ledger: release(link id)
     end
+    Engine->>Nic: allows(link) for each virtual link
+    Nic-->>Engine: no when a server offloads fewer than two paths
+    Note over Engine: a refused request is rejected with smartnic_limit
     Engine->>Ledger: begin()
     Engine->>Method: place_request(request, tie_break)
     loop each virtual link
+        Method->>Nic: path_cap(link)
+        Nic-->>Method: most paths both servers offload
         Method->>Routing: candidate_search(source, destination)
         Routing-->>Method: disjoint routes with free capacity
         Note over Method: choose paths, traffic and reservations
@@ -174,7 +187,9 @@ sequenceDiagram
         Method-->>Engine: placements
         Engine->>Ledger: commit()
         loop each placement
-            Engine->>Cost: evaluate(demand, traffic, reserved)
+            Engine->>Nic: cost_values(link)
+            Nic-->>Engine: limits of the source and destination servers
+            Engine->>Cost: evaluate(demand, traffic, reserved, limits)
             Cost-->>Engine: split cost, join cost
         end
         Note over Engine: schedule the departure
