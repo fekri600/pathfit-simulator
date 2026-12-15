@@ -17,6 +17,7 @@ and you can add your own.
 - `docs/` — the reference pages listed under [Documentation](#documentation).
 - `src/pathfit/` — the simulator; `methods/` holds the embedding methods.
 - `tests/` — the unit tests.
+- `LICENSE` — the MIT License.
 
 ## Before you start
 
@@ -122,3 +123,7 @@ The run ends with `OK`.
 - [Large scenarios and long runs](docs/long-runs.md) — run a prefix, then a full run with checkpoint and resume.
 - [Record and check a run](docs/check-a-run.md) — record decisions, recompute a run from them, and reuse a request stream.
 - [Replay runs recorded elsewhere](docs/replay-recorded-runs.md) — recompute results from recorded paths and reservations.
+
+## Licence
+
+The simulator is released under the [MIT License](LICENSE).
