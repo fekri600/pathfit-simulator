@@ -40,10 +40,6 @@ After several failures, the virtual links whose primary failed and whose backup
 is intact share the backup bandwidth by max-min fairness. A virtual link can
 then be connected and still receive less than its demand.
 
-> [!note]
-> On a **degree-4** Fat-Tree no backup bandwidth can be shared, and `sbs`
-> gives the same results as `fbs`. Sharing appears from degree 6.
-
 ## SiMPLE-OP (`simple_op`)
 
 A virtual link with demand D uses k disjoint paths, each reserving
