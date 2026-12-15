@@ -1,4 +1,4 @@
-# A small scenario with too little capacity, so every method rejects some requests.
+# A small scenario with low link capacity.
 # Every value is an example.
 schema: 1
 name: congested

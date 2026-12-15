@@ -53,18 +53,7 @@ results are those of the single run.
   --method pathfit --set kappa=2,3 --set lambda_soft=50,100
 ```
 
-> **Expected result**
->
-> One entry per combination, four here. The first:
->
-> ```text
->     {
->       "kappa": 2.0,
->       "lambda_soft": 50.0,
->       "split_cost": 14000.0,
->       "join_cost": 24656.666666666617,
->       "split_join_cost": 38656.66666666661
->     },
-> ```
+The result has one entry per combination, four here, each with the parameter
+values and the fields `split_cost`, `join_cost` and `split_join_cost`.
 
 [Back to the README](../README.md)
