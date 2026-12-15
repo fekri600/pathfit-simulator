@@ -81,5 +81,9 @@ Choices and limits:
   rejected with the reason `solver_time_limit`. No heuristic replaces the
   solver.
 - **Solver.** `highs` uses the open-source HiGHS solver that comes with SciPy.
-  `gurobi` needs the `gurobipy` package and a Gurobi licence; without them the
-  command stops with an error.
+  `gurobi` uses Gurobi; without its package and licence the command stops with
+  an error.
+
+> [!note]
+> The `gurobi` solver needs the `gurobipy` package and a Gurobi licence. The
+> `highs` solver needs neither.

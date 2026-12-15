@@ -183,6 +183,10 @@ the mean demand; every other value in these files is an example. They name
 `gurobi` as the SiMPLE-OP solver with a 30-second limit; `--backend highs` uses
 the open-source solver instead.
 
+> [!note]
+> The `gurobi` solver needs the `gurobipy` package and a Gurobi licence. The
+> `highs` solver needs neither.
+
 These workloads are large. A run of more than 1,000,000 virtual links starts
 only with `--full`. Run a prefix first and read its `decision_seconds_per_link`
 to estimate the time of a full run:
