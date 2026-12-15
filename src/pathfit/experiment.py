@@ -12,6 +12,8 @@ from .topology import Link, Node, link_key
 
 
 Route = tuple[Node, ...]
+DISJOINTNESS = ("link", "switch")
+SURVIVABILITY = ("connectivity", "full_recovery")
 ReservationSolver = Callable[
     [float, tuple[float, ...], tuple[float, ...]], Sequence[float] | None
 ]
@@ -42,22 +44,37 @@ def plan_pathfit(
     candidates: Sequence[Route],
     failure_probability: Callable[[Route], float],
     solve_reservations: ReservationSolver,
+    *,
+    disjointness: str = "switch",
 ) -> Embedding | None:
-    """Evaluate Algorithm 1 before committing any capacity."""
+    """Evaluate Algorithm 1 before committing any capacity.
+
+    ``disjointness`` is ``link`` when candidate routes may share a switch but
+    no physical link, as in the paper, or ``switch`` for the stricter rule.
+    """
+    if disjointness not in DISJOINTNESS:
+        raise ValueError("disjointness must be link or switch")
     if len(candidates) < 2:
         return None
 
     used_switches = set()
+    used_links = set()
     path_links = []
     for route in candidates:
         if (len(route) < 3 or route[0] != request.source or route[-1] != request.destination
                 or not nx.is_simple_path(graph, route)):
             raise ValueError("candidate route must connect the request endpoints")
         switches = set(route[1:-1])
-        if used_switches.intersection(switches) or any(node[0] == "server" for node in switches):
+        links = tuple(link_key(*edge) for edge in pairwise(route))
+        if any(node[0] == "server" for node in switches):
             raise ValueError("candidate routes must be internally switch-disjoint")
+        if disjointness == "switch" and used_switches.intersection(switches):
+            raise ValueError("candidate routes must be internally switch-disjoint")
+        if used_links.intersection(links):
+            raise ValueError("candidate routes must be link-disjoint")
         used_switches.update(switches)
-        path_links.append(tuple(link_key(*edge) for edge in pairwise(route)))
+        used_links.update(links)
+        path_links.append(links)
 
     probabilities = tuple(failure_probability(route) for route in candidates)
     if any(not 0 <= probability <= 1 for probability in probabilities):
@@ -107,6 +124,7 @@ def split_join_cost(
 class Recovery:
     full_recovery_fraction: float | None
     bandwidth_restored_fraction: float | None
+    connectivity_fraction: float | None = None
 
 
 def recovery_metrics(flows: Iterable[tuple[float, float]]) -> Recovery:
@@ -127,12 +145,16 @@ def recovery_curve(cohort: Sequence[Embedding], failures: Sequence[Link]) -> tup
     failed = set()
 
     def measure() -> Recovery:
-        return recovery_metrics(
+        served = recovery_metrics(
             (embedding.demand_mbps,
              fsum(rate for path, rate in zip(embedding.links, embedding.reserved_mbps)
                   if failed.isdisjoint(path)))
             for embedding in cohort
         )
+        connected = sum(any(failed.isdisjoint(path) for path in embedding.links)
+                        for embedding in cohort)
+        return Recovery(served.full_recovery_fraction, served.bandwidth_restored_fraction,
+                        connected / len(cohort) if cohort else None)
 
     points = [measure()]
     for pair in failures:
@@ -156,6 +178,9 @@ class Result:
     survivability: tuple[float | None, ...]
     split_join_cost: float
     bandwidth_restored_fraction: tuple[float | None, ...] = ()
+    connectivity_fraction: tuple[float | None, ...] = ()
+    full_recovery_fraction: tuple[float | None, ...] = ()
+    survivability_metric: str = "full_recovery"
 
     @property
     def acceptance_ratio(self) -> float | None:
@@ -172,14 +197,17 @@ def simulate_pathfit(
     failure_sequence: Sequence[Link],
     snapshot_time: float,
     cost_for: Callable[[Request, Embedding], float],
+    disjointness: str = "switch",
+    survivability_metric: str = "full_recovery",
 ) -> Result:
     """Evaluate an arrival-ordered trace and a supplied failure snapshot."""
     def plan(request: Request) -> Embedding | None:
         return plan_pathfit(graph, request, routes_for(request), failure_probability,
-                            solve_reservations)
+                            solve_reservations, disjointness=disjointness)
 
     return evaluate_trace(graph, requests, plan=plan, failure_sequence=failure_sequence,
-                          snapshot_time=snapshot_time, cost_for=cost_for)
+                          snapshot_time=snapshot_time, cost_for=cost_for,
+                          survivability_metric=survivability_metric)
 
 
 def evaluate_trace(
@@ -190,7 +218,17 @@ def evaluate_trace(
     failure_sequence: Sequence[Link],
     snapshot_time: float,
     cost_for: Callable[[Request, Embedding], float],
+    survivability_metric: str = "full_recovery",
 ) -> Result:
+    """Run the trace, then fail the listed links one by one on the snapshot cohort.
+
+    ``survivability_metric`` selects the curve reported as ``survivability``:
+    ``connectivity`` counts a link that keeps at least one embedded path, as in
+    the paper; ``full_recovery`` counts a link only while its surviving
+    reservations still cover the full demand. Both curves are always returned.
+    """
+    if survivability_metric not in SURVIVABILITY:
+        raise ValueError("survivability metric must be connectivity or full_recovery")
     if not isfinite(snapshot_time):
         raise ValueError("snapshot time must be finite")
     if any(not graph.has_edge(*link) for link in failure_sequence):
@@ -247,6 +285,9 @@ def evaluate_trace(
             update_capacity(embedding, 1)
 
     recovery = recovery_curve(cohort, failure_sequence)
+    connectivity = tuple(point.connectivity_fraction for point in recovery)
+    full = tuple(point.full_recovery_fraction for point in recovery)
     return Result(evaluated, admitted, len(cohort),
-                  tuple(point.full_recovery_fraction for point in recovery), total_cost,
-                  tuple(point.bandwidth_restored_fraction for point in recovery))
+                  connectivity if survivability_metric == "connectivity" else full, total_cost,
+                  tuple(point.bandwidth_restored_fraction for point in recovery),
+                  connectivity, full, survivability_metric)
