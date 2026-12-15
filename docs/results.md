@@ -73,3 +73,5 @@ after each failed link.
 
 Times depend on the machine. Every other field is the same on each run of the
 same scenario file.
+
+[Back to the README](../README.md)

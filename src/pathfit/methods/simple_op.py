@@ -1,46 +1,37 @@
 """SiMPLE-OP: multi-path link embedding solved as a 0-1 linear program.
 
-Benchmark source: "Multi-Path Link Embedding for Survivability in Virtual
-Networks", IEEE Transactions on Network and Service Management, 2016,
-DOI 10.1109/TNSM.2016.2558598. A virtual link with demand D is split over
-k >= 2 link-disjoint substrate paths that each reserve D / (k - 1), so the
-k - 1 paths left after any one path fails still carry D. The reserved total,
-k * D / (k - 1), falls as k grows.
+A virtual link with demand D is split over k >= 2 link-disjoint substrate
+paths that each reserve D / (k - 1), so the k - 1 paths left after any one
+path fails still carry D. The reserved total, k * D / (k - 1), falls as k
+grows.
 
 One program is solved per arriving request, for all its links jointly,
 against the residual capacities at that moment and without knowledge of
 later arrivals.
 
-Adaptations from the original formulation
------------------------------------------
-* Node mapping is fixed. The workload gives each virtual link its two
-  servers, so the node-mapping variables, the one-node-per-virtual-node
-  constraint and the node capacity constraint of the original are constants
-  and are left out.
-* The program is restricted to a path pool. The original chooses among all
-  substrate paths. Here each virtual link chooses among a pool of canonical
-  Fat-Tree routes: `candidate_search` is called ``pool_rounds`` times with
-  tie-break values ``tie_break + link position + round`` and the distinct
-  routes are kept in order of first appearance, up to ``path_pool``. The
-  search skips routes whose bottleneck residual is below the smallest share
-  the link could reserve, D / (K - 1) with K = min(max_paths, path_pool,
-  degree / 2), because a server has degree / 2 access links and no solution
-  can use such a route. A link left with fewer than two routes is rejected
-  with "insufficient_capacity" when the thin routes would have made two, and
-  with "fewer_than_two_paths" otherwise. A
-  solution is optimal over the pools only, never over all paths; every
-  placement says so with ``detail["restricted_to_path_pool"]``. Routes of
-  one round are pairwise link-disjoint, routes of different rounds may
-  overlap, so the program carries explicit disjointness rows.
-* The objective is simplified. The original sums a split-and-join cost, a
-  switching cost and a link cost that multiplies the reserved bandwidth by
-  the load-balancing factor capacity / residual and adds a weighted delay.
-  Here the link cost is the reserved bandwidth times the number of physical
-  links of the route, without the load-balancing factor; the ``split``
-  weight charges each used path and the ``hops`` weight each physical link
-  of a used route. This objective only steers the program. The split and
-  join cost the simulator reports is computed by the engine from the
-  placements and is separate.
+Model
+-----
+* Endpoints are fixed. The workload gives each virtual link its two servers,
+  so the program does not place virtual nodes.
+* Each virtual link chooses among a pool of canonical Fat-Tree routes:
+  `candidate_search` is called ``pool_rounds`` times with tie-break values
+  ``tie_break + link position + round`` and the distinct routes are kept in
+  order of first appearance, up to ``path_pool``. The search skips routes
+  whose bottleneck residual is below the smallest share the link could
+  reserve, D / (K - 1) with K = min(max_paths, path_pool, degree / 2),
+  because a server has degree / 2 access links and no solution can use such
+  a route. A link left with fewer than two routes is rejected with
+  "insufficient_capacity" when the thin routes would have made two, and with
+  "fewer_than_two_paths" otherwise. A solution is optimal over the pools,
+  not over all paths of the network; every placement says so with
+  ``detail["restricted_to_path_pool"]``. Routes of one round are pairwise
+  link-disjoint, routes of different rounds may overlap, so the program
+  carries explicit disjointness rows.
+* The objective is the reserved bandwidth times the number of physical links
+  of the route. The ``split`` weight adds a charge for each used path and the
+  ``hops`` weight one for each physical link of a used route. This objective
+  only steers the program. The split and join cost the simulator reports is
+  computed by the engine from the placements and is separate.
 
 Program
 -------
