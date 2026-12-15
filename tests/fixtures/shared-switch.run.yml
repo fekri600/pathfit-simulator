@@ -1,0 +1,24 @@
+# Synthetic test data. The first two paths share aggregation switches but never a link.
+scenario: regression
+run_id: synthetic-shared-switch
+source: Synthetic test data
+snapshot_time: 1
+failure_sequence:
+  - [[server, 0, 0], [edge, 0, 0]]
+  - [[server, 0, 0], [edge, 0, 1]]
+  - [[server, 0, 0], [edge, 0, 2]]
+requests:
+  - id: flow
+    source: [server, 0, 0]
+    destination: [server, 1, 0]
+    demand_mbps: 6
+    arrival: 0
+    departure: 2
+    paths:
+      - nodes: [[server, 0, 0], [edge, 0, 0], [aggregation, 0, 0], [core, 0, 0], [aggregation, 1, 0], [edge, 1, 0], [server, 1, 0]]
+        failure_probability: 0
+      - nodes: [[server, 0, 0], [edge, 0, 1], [aggregation, 0, 0], [core, 0, 1], [aggregation, 1, 0], [edge, 1, 1], [server, 1, 0]]
+        failure_probability: 0
+      - nodes: [[server, 0, 0], [edge, 0, 2], [aggregation, 0, 1], [core, 1, 0], [aggregation, 1, 1], [edge, 1, 2], [server, 1, 0]]
+        failure_probability: 0
+    reservations_mbps: [3, 3, 3]

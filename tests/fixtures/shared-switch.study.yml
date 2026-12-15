@@ -1,0 +1,33 @@
+# Synthetic test data. Paths in the linked run share switches but no link.
+independent_runs: 1
+topologies:
+  tiny:
+    degree: 6
+    access_link_mbps: 1000
+    fabric_link_mbps: 3000
+    servers: 54
+    switches: 45
+    links: 270
+workloads:
+  tiny:
+    min_demand_mbps: 1
+    max_demand_mbps: 10
+    mean_demand_mbps: 5.5
+    endpoint_pairing: uniform
+model:
+  disjointness: link
+  survivability: connectivity
+cost:
+  parameters: {lambda_s: 10, lambda_d: 10, lambda_soft: 100, kappa: 2}
+  split: "lambda_s * min(k, kappa) + lambda_soft * max(0, k - kappa)**2"
+  join: "lambda_d * sum(beta**2)"
+methods:
+  pathfit: {reference: Synthetic test}
+  fbs: {reference: Synthetic test}
+  sbs: {reference: Synthetic test}
+  simple_op: {reference: Synthetic test, solver: gurobi, time_limit_seconds: 30}
+scenarios:
+  regression:
+    topology: tiny
+    workload: tiny
+    replay_files: [shared-switch.run.yml]

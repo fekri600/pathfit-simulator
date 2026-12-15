@@ -7,7 +7,8 @@ from pathlib import Path
 
 import yaml
 
-from .experiment import Request, Route
+from .cost import PAPER_JOIN, PAPER_SPLIT, CostModel
+from .experiment import DISJOINTNESS, SURVIVABILITY, Request, Route
 from .topology import Link, Node, build_fat_tree, summarize
 
 
@@ -110,9 +111,39 @@ class Study:
     scenarios: dict[str, Scenario]
     methods: dict
     independent_runs: int
-    split_factor: float
-    join_factor: float
+    cost: CostModel
     digest: str
+    disjointness: str = "switch"
+    survivability: str = "full_recovery"
+    outputs: tuple[str, ...] | None = None
+
+
+OUTPUTS = ("scenario", "run_id", "source", "method", "config_sha256", "replay_sha256",
+           "evaluated", "admitted", "acceptance_ratio", "snapshot_admitted", "survivability",
+           "survivability_metric", "connectivity_fraction", "full_recovery_fraction",
+           "bandwidth_restored_fraction", "split_cost", "join_cost", "split_join_cost")
+
+
+def choice(value, field: str, allowed: tuple[str, ...]) -> str:
+    if value not in allowed:
+        raise ValueError(f"{field} must be one of: {', '.join(allowed)}")
+    return value
+
+
+def load_cost(data) -> CostModel:
+    """Read the cost section: two factors for the paper equations, or text formulas."""
+    cost = mapping(data, "cost")
+    if "split" in cost or "join" in cost:
+        unknown = set(cost) - {"split", "join", "parameters"}
+        if unknown:
+            raise ValueError(f"cost has unknown keys: {', '.join(sorted(unknown))}")
+        return CostModel(cost.get("split", PAPER_SPLIT), cost.get("join", PAPER_JOIN),
+                         dict(mapping(cost.get("parameters", {}), "cost.parameters")))
+    split = number(cost.get("split_factor"), "cost.split_factor")
+    join = number(cost.get("join_factor"), "cost.join_factor")
+    if split < 0 or join < 0:
+        raise ValueError("cost factors must be nonnegative")
+    return CostModel(parameters={"lambda_s": split, "lambda_d": join})
 
 
 def load_study(path: Path) -> Study:
@@ -169,12 +200,19 @@ def load_study(path: Path) -> Study:
             raise ValueError(f"{name} has duplicate or excess replay files")
         scenarios[label(name, "scenario name")] = Scenario(topologies[topology], workloads[workload], files)
 
-    cost = mapping(data.get("cost"), "cost")
-    split = number(cost.get("split_factor"), "cost.split_factor")
-    join = number(cost.get("join_factor"), "cost.join_factor")
-    if split < 0 or join < 0:
-        raise ValueError("cost factors must be nonnegative")
-    return Study(topologies, scenarios, methods, repeats, split, join, digest)
+    model = mapping(data.get("model", {}), "model")
+    unknown = set(model) - {"disjointness", "survivability"}
+    if unknown:
+        raise ValueError(f"model has unknown keys: {', '.join(sorted(unknown))}")
+    outputs = data.get("outputs")
+    if outputs is not None:
+        outputs = tuple(choice(name, "outputs entry", OUTPUTS) for name in items(outputs, "outputs"))
+        if not outputs or len(set(outputs)) != len(outputs):
+            raise ValueError("outputs must list each wanted result once")
+    return Study(topologies, scenarios, methods, repeats, load_cost(data.get("cost")), digest,
+                 choice(model.get("disjointness", "switch"), "model.disjointness", DISJOINTNESS),
+                 choice(model.get("survivability", "full_recovery"), "model.survivability",
+                        SURVIVABILITY), outputs)
 
 
 @dataclass(frozen=True)
@@ -193,8 +231,8 @@ class Replay:
     requests: dict[str, RecordedRequest]
     failures: tuple[Link, ...]
     snapshot_time: float
-    offload_limit: int
-    software_penalty: float
+    offload_limit: int | None
+    software_penalty: float | None
     digest: str
 
 
@@ -206,10 +244,16 @@ def load_replay(path: Path, study: Study) -> Replay:
     run_id = label(data.get("run_id"), "run_id")
     source = label(data.get("source"), "source")
     time = number(data.get("snapshot_time"), "snapshot_time")
-    offload = integer(data.get("offload_limit"), "offload_limit")
-    penalty = number(data.get("software_penalty"), "software_penalty")
-    if penalty < 0:
-        raise ValueError("software_penalty must be nonnegative")
+    # A run may give the offload limit and software penalty; otherwise the
+    # study's cost parameters must define every name its formulas use.
+    offload = penalty = None
+    undefined = study.cost.missing()
+    if "offload_limit" in data or "kappa" in undefined:
+        offload = integer(data.get("offload_limit"), "offload_limit")
+    if "software_penalty" in data or "lambda_soft" in undefined:
+        penalty = number(data.get("software_penalty"), "software_penalty")
+        if penalty < 0:
+            raise ValueError("software_penalty must be nonnegative")
     failures = tuple(failure_link(value) for value in items(data.get("failure_sequence"), "failure_sequence"))
 
     records = {}
