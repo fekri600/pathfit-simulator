@@ -94,11 +94,8 @@ right after the last request arrives. `{time: t}` freezes those active at time
 
 ## `cost`
 
-See [Cost equations](../README.md#cost-equations) in the README. One more key
-is available here: `paths: selected` (the default) counts every selected path
-in `k`, including a standby path without traffic; `paths: active` counts only
-the paths that carry traffic. Without a `cost` section the cost results are
-reported as unavailable and all other results are still produced.
+The split and join cost formulas, their parameters and the `paths` option.
+[Cost equations](cost-equations.md) describes them.
 
 ## `methods`
 
@@ -115,7 +112,7 @@ Name each method to run. Options are given per method; `{}` uses the defaults.
 > The `gurobi` solver needs the `gurobipy` package and a Gurobi licence. The
 > `highs` solver needs neither.
 
-[Methods](methods.md) describes what each method does.
+[Included methods](methods.md) describes what each method does.
 
 ## `repeats`
 
@@ -127,3 +124,5 @@ mean and the sample standard deviation of every numeric result per method.
 
 A list of result names from [Results](results.md). Only these are printed,
 after `method` and `repeat`, in the listed order.
+
+[Back to the README](../README.md)
