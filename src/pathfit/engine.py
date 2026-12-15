@@ -26,13 +26,13 @@ STATE_VERSION = 1
 class Simulation:
     """One method on one substrate, fed requests in arrival order.
 
-    Departures due at or before an arrival are released first. A request is
-    admitted only when every one of its links is placed (``admission`` =
-    ``request``) or link by link (``link``). At the snapshot
-    time the admitted links that are still active are frozen as the cohort and
-    the failure sequence is applied to them; arrivals and departures then
-    continue. Without a snapshot time the cohort is frozen after the last
-    arrival, before anything else departs.
+    Release departures due at or before each arrival. With request admission,
+    all links must fit together. With link admission, each link can be admitted
+    independently. Only fully placed requests count toward admitted_requests.
+
+    Apply the configured failure sequence to the links active at the snapshot
+    time, then continue processing events. The default snapshot follows the
+    last arrival, before any later departure.
     """
 
     def __init__(self, graph: nx.Graph, method: Method, *, cost: CostModel | None = None,
@@ -78,12 +78,12 @@ class Simulation:
         self.peak_active_links = 0
         self.active_links = 0
         self.frozen = None
-        self.observer = None  # called with each placement of an admitted request
+        self.observer = None  # called for each admitted link, even in a partial request
 
     # -- events ---------------------------------------------------------------
 
     def offer(self, request: VirtualRequest) -> bool:
-        """Process one arriving request and report whether it was admitted."""
+        """Process one request and return whether at least one link was admitted."""
         self._check(request)
         if self.frozen is None and self.snapshot_time is not None \
                 and request.arrival > self.snapshot_time:

@@ -1,8 +1,9 @@
 # Components and how they communicate
 
-The simulator is a set of modules in `src/pathfit/`. A command reads a scenario
-file, builds the parts the scenario selects and hands them to the engine, which
-drives one embedding method over the request stream.
+The modules in `src/pathfit/` turn a [scenario](scenario-file.md) into a
+request stream, a network and a set of embedding methods. For `simulate` and
+`compare`, the engine processes the stream once per selected method and repeat.
+The runner selects the [JSON fields](results.md) to print.
 
 ## Components
 
@@ -94,7 +95,7 @@ flowchart TB
 | --- | --- |
 | `__main__` | Parses the command line and prints the JSON result. |
 | `scenario` | Reads a scenario file into a `Scenario` and creates each method with its options. |
-| `runner` | Runs every method on every repeat, and handles the limit, checkpoints and decision files. |
+| `runner` | Runs the selected methods and handles repeats, limits, checkpoints and decision files. |
 | `topology` | Builds the Fat-Tree graph with the capacity of every link. |
 | `workload` | Generates the request stream from a seed, or reads it from a trace. |
 | `failures` | Produces the failure sequence, and measures the snapshot after each failed link. |
@@ -109,11 +110,14 @@ flowchart TB
 | `solvers` | Solves an integer linear program with HiGHS or Gurobi. |
 
 > [!note]
-> Each method of a run gets its **own graph and ledger**. The methods share only
-> the request stream and the failure sequence, so one method never sees the
-> capacity another has reserved.
+> Each method gets its **own graph and ledger**. Within a repeat, methods see
+> the same requests and failures. Their reservations are independent.
 
-## One run of one method
+## How a scenario runs
+
+The example below follows `simulate`. A scenario can supply generated
+requests or a trace. SmartNIC limits and cost calculations are optional.
+Checkpointing requires one method and one repeat.
 
 ```mermaid
 sequenceDiagram
@@ -149,10 +153,10 @@ sequenceDiagram
 
 ## One arriving request
 
-The engine admits a request only when the method embeds all its virtual links.
-With `admission: link` the engine offers each virtual link on its own instead.
-The `smartnic` steps run only when the scenario has a `smartnic` section, and
-the checks before placement only with `enforce: cap`.
+This example shows request-level admission with a SmartNIC cap and cost
+formulas. With `model.admission: link`, the engine makes a separate decision
+for each virtual link. With `smartnic.enforce: none`, the limits can affect
+cost and offload counts while leaving placement unrestricted by the SmartNICs.
 
 ```mermaid
 sequenceDiagram
@@ -164,18 +168,20 @@ sequenceDiagram
     participant Cost as cost
 
     Note over Engine: a request arrives
-    loop each request that departed before this arrival
+    loop each departure due at or before this arrival
         Engine->>Method: remove(placement)
         Method->>Ledger: release(link id)
     end
     Engine->>Nic: allows(link) for each virtual link
-    Nic-->>Engine: no when a server offloads fewer than two paths
-    Note over Engine: a refused request is rejected with smartnic_limit
+    Nic-->>Engine: whether both endpoints allow two paths
+    break any link fails the cap check
+        Note over Engine: reject the request with smartnic_limit
+    end
     Engine->>Ledger: begin()
     Engine->>Method: place_request(request, tie_break)
     loop each virtual link
         Method->>Nic: path_cap(link)
-        Nic-->>Method: most paths both servers offload
+        Nic-->>Method: smaller endpoint limit
         Method->>Routing: candidate_search(source, destination)
         Routing-->>Method: disjoint routes with free capacity
         Note over Method: choose paths, traffic and reservations
@@ -202,9 +208,10 @@ sequenceDiagram
 
 ## Failures on the snapshot
 
-At the snapshot time the engine freezes the virtual links that are active and
-fails the links of the failure sequence one after another on that set. Nothing
-is rerouted, and no request arrives or leaves.
+The `snapshot` setting chooses when to capture the active virtual links.
+The engine evaluates that fixed set before any failure and after each link
+in the configured failure sequence. With `failures.kind: none`, it evaluates
+only the initial state. No routes change during this analysis.
 
 ```mermaid
 sequenceDiagram
@@ -225,10 +232,11 @@ sequenceDiagram
     Analysis-->>Engine: violations, empty when consistent
 ```
 
-## How each method decides
+## How the included methods decide
 
-Every method asks `routing` for candidate routes and ends with a hold on the
-ledger. They differ in the step between.
+The four examples below use `routing` to find candidate routes and the
+ledger to reserve capacity. Each branch shows how one method selects paths
+for an admission decision.
 
 ```mermaid
 flowchart LR
@@ -243,7 +251,7 @@ flowchart LR
     s1 --> s2["sharing table<br/>backup shared between links<br/>that cannot fail together"]
 
     routing --> o1["simple_op<br/>path pool per link"]
-    o1 --> o2["solvers<br/>integer linear program<br/>for the whole request"]
+    o1 --> o2["solvers<br/>integer linear program<br/>per admission decision"]
     o2 --> o3["validate<br/>recheck every constraint"]
 
     p2 --> hold[("ledger<br/>hold")]

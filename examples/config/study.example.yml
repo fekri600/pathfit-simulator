@@ -1,4 +1,5 @@
-# Synthetic example for exercising the input format.
+# Example study for replaying recorded decisions. For new simulations, use
+# a scenario file from examples/scenarios/.
 # Run: PYTHONPATH=src python -m pathfit --config examples/config/study.example.yml check
 independent_runs: 1
 topologies:
@@ -19,6 +20,8 @@ cost:
   split_factor: 1
   join_factor: 3
 methods:
+  # Replay requires these method references and solver metadata. It reads
+  # the recorded reservations without running the solver.
   pathfit: {reference: Synthetic example}
   fbs: {reference: Synthetic example}
   sbs: {reference: Synthetic example}

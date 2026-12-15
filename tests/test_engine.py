@@ -25,8 +25,8 @@ def simulation(**options):
 class AdmissionTests(unittest.TestCase):
     def test_a_request_is_admitted_whole_or_not_at_all(self):
         run = simulation()
-        # Degree 4 gives each server two 1000 Mbps access links, and a link over
-        # two paths reserves its full demand on both.
+        # This degree-4 network uses the default access capacity of 1000 Mbps.
+        # With two paths, each reserves the full demand.
         accepted = run.offer(request("r0", 0, 10, (server(0, 0), server(0, 1), 300),
                                      (server(1, 0), server(1, 1), 300)))
         rejected = run.offer(request("r1", 1, 10, (server(2, 0), server(2, 1), 600),
@@ -147,7 +147,8 @@ class CostAndStateTests(unittest.TestCase):
         cost = CostModel("k", "0")
         selected = simulation(cost=cost).run(self.stream())
         active = simulation(cost=cost, cost_paths="active").run(self.stream())
-        self.assertEqual(selected["split_cost"], active["split_cost"])  # PathFit uses every path
+        # The default equal weights give every selected path positive traffic here.
+        self.assertEqual(selected["split_cost"], active["split_cost"])
 
     def test_a_resumed_run_matches_an_uninterrupted_one(self):
         whole = simulation(snapshot_time=6, failures=[(("edge", 1, 0), server(1, 0))]).run(

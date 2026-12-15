@@ -20,7 +20,7 @@ SHARED_BACKUP = ("sbs",)
 
 
 def requests_for(scenario: Scenario, repeat: int = 0):
-    """The request stream of one repeat. Repeat r adds r to the workload seed."""
+    """Read the same trace each repeat or add the repeat index to the workload seed."""
     if scenario.trace is not None:
         return workload.read_trace(scenario.trace)
     settings = replace(scenario.workload, seed=scenario.workload.seed + repeat)
@@ -88,7 +88,7 @@ def select(result: dict, scenario: Scenario) -> dict:
 def simulate(scenario: Scenario, methods=None, *, full: bool = False, limit: int | None = None,
              checkpoint: Path | None = None, checkpoint_every: int | None = None,
              resume: Path | None = None, decisions: Path | None = None) -> dict:
-    """Run every selected method on every repeat with the same inputs."""
+    """Give all selected methods the same requests and failures within each repeat."""
     names = list(methods or scenario.methods)
     for name in names:
         if name not in scenario.methods:
@@ -173,8 +173,8 @@ def verify(scenario: Scenario, method: str, decisions: Path, *,
     """Recompute a finished run from its recorded decisions and report the results.
 
     The decisions are applied by a method that makes no choices of its own, on
-    a fresh substrate with strict capacity accounting. Every result except the
-    timing must equal the original run's.
+    a fresh substrate with strict capacity accounting. The comparison excludes
+    decision times, method statistics and rejection reasons.
     """
     if method in SHARED_BACKUP:
         raise ValueError(f"{method} shares backup bandwidth between links and cannot be "
@@ -196,7 +196,7 @@ def verify(scenario: Scenario, method: str, decisions: Path, *,
 
 
 def comparable(result: dict) -> dict:
-    """A result without timing and without the reasons a method gave for rejecting."""
+    """Fields reproducible from placements without repeating the method's search."""
     return {key: value for key, value in result.items() if key not in UNCOMPARED}
 
 

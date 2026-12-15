@@ -1,4 +1,4 @@
-"""Split and join cost equations defined as text formulas in the study file."""
+"""Split and join cost formulas for simulation scenarios and replay studies."""
 
 import ast
 from dataclasses import dataclass, field
@@ -8,11 +8,11 @@ import operator
 
 
 VARIABLES = {
-    "k": "number of selected paths",
+    "k": "number of paths included in the cost calculation",
     "active": "number of paths that carry normal traffic",
     "demand": "requested bandwidth of the virtual link in Mbps",
-    "beta": "normal traffic on each selected path in Mbps (a list)",
-    "reserved": "reserved bandwidth on each selected path in Mbps (a list)",
+    "beta": "normal traffic on each included path in Mbps (a list)",
+    "reserved": "reserved bandwidth on each included path in Mbps (a list)",
 }
 DEFAULT_SPLIT = "lambda_s * min(k, kappa) + lambda_soft * max(0, k - kappa)**2"
 DEFAULT_JOIN = "lambda_d * sum(beta**2)"
@@ -133,7 +133,7 @@ def _check_parameters(parameters, reserved: set[str]) -> None:
 
 @dataclass(frozen=True)
 class CostModel:
-    """Cost of one accepted virtual link, computed from its selected paths.
+    """Cost of one admitted virtual link for the paths supplied by the caller.
 
     Both formulas are parsed and checked once, when the model is created.
     """
@@ -151,7 +151,7 @@ class CostModel:
         object.__setattr__(self, "_trees", trees)
 
     def missing(self, extra: tuple[str, ...] = ()) -> list[str]:
-        """Names the formulas use that neither the study nor the caller defines."""
+        """Names missing from the formula variables, parameters and caller overrides."""
         known = set(VARIABLES) | set(self.parameters) | set(extra)
         used = set().union(*(_names(tree) for tree in self._trees.values()))
         return sorted(used - known)

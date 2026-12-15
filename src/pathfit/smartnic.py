@@ -5,10 +5,9 @@ server and joins it at the destination server. Its offload limit is the number
 of paths it handles in hardware; paths beyond the limit are handled in
 software. A server with the limit 0 has no SmartNIC.
 
-The fleet gives the limit of every server. Limits come from a default, from
-listed servers and from a seeded sample, in that order of precedence from
-lowest to highest: a listed server overrides the sample, and the sample
-overrides the default.
+The fleet applies the default limit, then the seeded sample, then individual
+server overrides. With ``enforce: cap``, the smaller endpoint limit also
+constrains the path count during placement.
 """
 
 from collections.abc import Mapping

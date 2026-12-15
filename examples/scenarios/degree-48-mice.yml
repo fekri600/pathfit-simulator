@@ -1,14 +1,11 @@
-# A degree-48 Fat-Tree with mice flows.
+# Example workload for a large Fat-Tree. Set workload.link_budget to the
+# number of virtual links to offer. This example uses total access bandwidth
+# divided by mean demand, rounded to the nearest integer. Changing degree
+# or demand does not recalculate the budget.
 #
-# The number of virtual links offered is the total access bandwidth divided by
-# the mean demand. Every other value is an example: the seeds, the links per
-# request, the arrival and holding times, the path cap, the path failure
-# probabilities, the number of failed links, the cost parameters and the
-# SiMPLE-OP options. Replace them with the values of your study.
-#
-# This workload is large. Try it with
+# Preview the settings or run a few requests with one configured method.
 #   python -m pathfit simulate examples/scenarios/degree-48-mice.yml --dry-run
-#   python -m pathfit simulate examples/scenarios/degree-48-mice.yml --limit 2000
+#   python -m pathfit simulate examples/scenarios/degree-48-mice.yml --method pathfit --limit 40
 schema: 1
 name: degree-48-mice
 topology:

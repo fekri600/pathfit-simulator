@@ -1,21 +1,21 @@
 # PathFit simulator
 
-A simulator for survivable virtual link embedding in multi-homed Fat-Tree data
-center networks. You describe a study in one YAML **scenario file**; the
-simulator generates online requests, embeds them, fails substrate links and
-prints acceptance, survivability, cost and decision time as JSON. Each server
-can have a SmartNIC with its own offload limit.
+The simulator places virtual links on a multi-homed Fat-Tree data
+center network and measures how much traffic they can carry after physical links fail.
+In a YAML **scenario file**, choose the topology, generate requests or read a
+trace, and select the embedding methods and JSON output fields. You can also
+set failure sequences, per-server SmartNIC offload limits and cost formulas.
 
-Four embedding methods are included as examples: PathFit, full backup, shared
-backup and SiMPLE-OP. They run on the same requests and the same failed links,
-and you can add your own.
+Run one method or compare several on the same requests and failures. The
+included examples are PathFit, full backup, shared backup and SiMPLE-OP.
+You can also [add your own method](docs/methods.md#add-your-own-method).
 
 ## Repository contents
 
 - `examples/scenarios/` — scenario files to run and copy.
 - `examples/config/` — files for the `replay` command.
 - `docs/` — the reference pages listed under [Documentation](#documentation).
-- `src/pathfit/` — the simulator; `methods/` holds the embedding methods.
+- `src/pathfit/` — the simulator, including the embedding methods in `methods/`.
 - `tests/` — the unit tests.
 - `LICENSE` — the MIT License.
 
@@ -40,7 +40,7 @@ terminal.
 
 ## Step 2 — Look at a scenario
 
-`--dry-run` validates a scenario file and prints what a run would do.
+`--dry-run` previews the configured inputs without placing any links.
 
 ```bash
 ../pathfit-venv/bin/python -m pathfit simulate examples/scenarios/demo.yml --dry-run
@@ -48,61 +48,48 @@ terminal.
 
 > **Expected result**
 >
-> The demo offers 200 virtual links on a degree-6 Fat-Tree to four methods.
->
-> ```text
->   "topology": {
->     "degree": 6,
->     "access_link_mbps": 1000,
->     "servers": 54,
->     "switches": 45,
->     "links": 270
->   },
-> ```
+> The JSON preview shows the demo's `topology`, `workload` and `methods`.
+> Compare `degree` and `link_budget` with the values in
+> [demo.yml](examples/scenarios/demo.yml).
 
 ## Step 3 — Compare the methods
 
-`compare` runs every method of the scenario on the same requests and the same
-failed links. `congested.yml` is a small scenario with low link capacity.
+`compare` runs every method listed in the scenario. This example uses
+[congested.yml](examples/scenarios/congested.yml), a small network with low
+link capacity.
 
 ```bash
 ../pathfit-venv/bin/python -m pathfit compare examples/scenarios/congested.yml
 ```
 
-The command prints one object per method, with the fields the scenario lists
-under `outputs`:
+> **Expected result**
+>
+> The JSON `results` array has one object per method and repeat. Each object
+> includes `method`, `repeat` and the fields listed under `outputs`. For example,
+> `survivability` has one entry before any failure and one more per failed link.
 
-```text
-      "method": "pathfit",
-      "repeat": 0,
-      "acceptance_ratio": ...,
-      "request_acceptance_ratio": ...,
-      "rejections": {...},
-      "survivability": [...],
-      "split_join_cost": ...
+To run a subset, use `simulate` with one `--method` option per configured
+method you want to run. For example, create an output directory and save
+one method's JSON from the demo.
+
+```bash
+mkdir -p runs
+../pathfit-venv/bin/python -m pathfit simulate examples/scenarios/demo.yml --method pathfit > runs/demo.json
 ```
-
-[Results](docs/results.md) explains every field.
-
-`survivability` has one value before any failure and one more after each failed
-link. To run one method, use `simulate` with `--method pathfit`; repeat the
-option for several.
 
 ## Step 4 — Write your own scenario
 
-Copy `examples/scenarios/demo.yml` and change its values. Each section sets one
-part of the study: `topology`, `model`, `workload`, `routing`, `reliability`,
-`failures`, `snapshot`, `smartnic`, `cost`, `methods`, `repeats` and `outputs`. The
-`outputs` list selects the results that are printed.
+Copy an example to a new `.yml` file or start from the
+[minimal scenario](docs/scenario-file.md#minimal-scenario). Set the number
+of virtual links with `workload.link_budget`, choose entries under `methods`
+and list the [fields you want](docs/results.md) under `outputs`.
 
-> [!important]
-> The values in the shipped scenario files are **examples**. Set the seeds, the
-> workload, the failures and the cost parameters to those of your study.
+> [!note]
+> The **example files** show possible settings. When you omit an optional
+> setting, the simulator uses the [documented default](docs/scenario-file.md).
 
-Each command prints one JSON document. Redirect it to keep it, for example
-`... compare <scenario> > runs/<name>.json` after creating `runs/`. The same
-scenario file gives the same results on every run, except for the measured
-times.
+Use your file's path in place of `examples/scenarios/demo.yml` in Step 2.
+Check the preview before running `simulate` or `compare`.
 
 ## Run the checks
 
@@ -117,7 +104,7 @@ The run ends with `OK`.
 - [Scenario file](docs/scenario-file.md) — every section and option, with its default.
 - [Results](docs/results.md) — the meaning of every result field.
 - [Components and how they communicate](docs/components.md) — diagrams of the modules, one run, one request and the failure analysis.
-- [Included methods](docs/methods.md) — what the four methods do, and how to add your own.
+- [Included methods](docs/methods.md) — choose a method or implement your own.
 - [SmartNICs](docs/smartnics.md) — give each server a SmartNIC offload limit, and choose whether it limits the paths.
 - [Cost equations](docs/cost-equations.md) — write the split and join cost formulas, and compare parameter values.
 - [Large scenarios and long runs](docs/long-runs.md) — run a prefix, then a full run with checkpoint and resume.

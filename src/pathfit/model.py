@@ -50,7 +50,7 @@ class Placement:
 
 @dataclass(frozen=True)
 class Rejection:
-    """Why a virtual link, and so its whole request, was not admitted."""
+    """Reason for rejecting one link or an entire request under the admission rule."""
 
     reason: str
     link_id: str | None = None

@@ -1,9 +1,7 @@
 """Online virtual network requests: a seeded generator and trace files.
 
-The generator is lazy and keeps only the current request in memory, so a study
-may offer hundreds of millions of virtual links.
-
-Choices a reader of the results should know:
+The generator yields one request at a time until it reaches the configured
+virtual link budget.
 
 * Random streams. Request sizes, endpoints, demands, arrivals and holding
   times each use their own generator, seeded with SHA-256 of
@@ -279,7 +277,10 @@ def _servers(source: random.Random, servers: int, nodes: int, pairs, distinct: b
 # ----------------------------------------------------------------- summary
 
 def capacity_link_budget(degree: int, access_link_mbps: float, mean_demand_mbps: float) -> int:
-    """Links of mean demand that fill all access bandwidth: servers x degree/2 x link rate."""
+    """Estimate a link count from access capacity for the dry-run preview.
+
+    The generator uses the configured link_budget independently of this estimate.
+    """
     if not access_link_mbps > 0 or not mean_demand_mbps > 0:
         raise ValueError("access link rate and mean demand must be greater than zero")
     return round(server_count(degree) * (degree // 2) * access_link_mbps / mean_demand_mbps)

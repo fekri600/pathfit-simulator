@@ -1,4 +1,5 @@
-# A small scenario that runs in seconds. Every value is an example.
+# Example scenario. Choose the workload, methods and optional settings below.
+# Omit outputs to print all fields, or list the fields you want.
 schema: 1
 name: demo
 topology:
@@ -16,7 +17,7 @@ workload:
   interarrival: {distribution: exponential, mean: 1}
   holding: {distribution: exponential, mean: 10}
 routing:
-  path_cap: 3                 # most paths one virtual link may use
+  path_cap: 3                 # maximum paths per virtual link for pathfit
 reliability:
   kind: constant
   probability: 0
@@ -26,14 +27,15 @@ failures:
   seed: 7
 snapshot: last_arrival
 smartnic:
-  default_limit: 2            # paths the SmartNIC of each server offloads; 0 = no SmartNIC
-  enforce: none               # none (cost only) or cap (limits the paths of a link)
+  default_limit: 2            # paths per server by default, 0 for no SmartNIC
+  enforce: none               # use cap to limit placement as well as model offload
 cost:
   parameters: {lambda_s: 10, lambda_d: 10, lambda_soft: 100}
   split: "lambda_s * min(k, kappa) + lambda_soft * max(0, k - kappa)**2"
   join: "lambda_d * sum(beta**2)"
   paths: selected             # selected counts standby paths in k, active does not
 methods:
+  # Keep the methods you want to run. An empty mapping uses method defaults.
   pathfit: {}
   fbs: {}
   sbs: {}

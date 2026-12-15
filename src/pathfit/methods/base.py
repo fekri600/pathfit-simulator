@@ -13,12 +13,16 @@ from ..topology import Link
 class Method:
     """Base class of an embedding method.
 
-    The engine calls ``start`` once, then for each arriving request opens a
-    group on the ledger and calls ``place_request``. A method records every
+    The engine calls ``start`` once, then opens a ledger group and calls
+    ``place_request`` for each admission decision. With link-level admission
+    the method receives one link per call. A method records every
     capacity change through ``self.ledger`` while the group is open, using the
     virtual link's ``link_id`` as the hold key. The engine commits the group
     when every link was placed and rolls it back otherwise, so a method never
     undoes ledger changes itself.
+
+    A method can expose JSON-serializable ``statistics`` for the
+    ``method_statistics`` result. The field defaults to null when absent.
     """
 
     name = "method"

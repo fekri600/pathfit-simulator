@@ -1,5 +1,5 @@
-# A small scenario with low link capacity.
-# Every value is an example.
+# Example with low access capacity. Adjust access_link_mbps and demand_mbps
+# independently to change the load relative to the network capacity.
 schema: 1
 name: congested
 topology:
@@ -24,4 +24,5 @@ methods:
   fbs: {}
   sbs: {}
   simple_op: {backend: highs, time_limit_seconds: 10}
+# Example selection. Omit outputs to include all fields.
 outputs: [acceptance_ratio, request_acceptance_ratio, rejections, survivability, split_join_cost]
