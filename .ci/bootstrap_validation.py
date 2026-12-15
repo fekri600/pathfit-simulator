@@ -78,6 +78,11 @@ def validate_lock(path):
     require(pins, 'dependency lock is empty')
     if path.name == 'python-tools.lock':
         validate_python_tools(path, pins)
+    if path.name == 'requirements.lock' and path.with_name('requirements.txt').is_file():
+        locked = {package.lower() for package, _ in pins}
+        for line in path.with_name('requirements.txt').read_text().splitlines():
+            pin = line.partition('#')[0].strip().lower()
+            require(not pin or pin in locked, 'requirements.txt and requirements.lock disagree on direct pins')
     return len(pins)
 
 

@@ -109,6 +109,9 @@ def pipeline_context(env):
         branch = env.get("GITHUB_HEAD_REF") or env.get("GITHUB_REF_NAME", "")
         base = (pull.get("base") or {}).get("sha") or event.get("before")
         head = (pull.get("head") or {}).get("sha") or env.get("GITHUB_SHA", "HEAD")
+        # A rewritten tip can disappear from the fetched history. Check the whole branch.
+        if env.get("GITHUB_EVENT_NAME") == "push" and event.get("forced") and branch != default:
+            base = None
         return branch, base, head, default
     default = env.get("CI_DEFAULT_BRANCH", "main")
     if env.get("CI_COMMIT_TAG"):
@@ -123,7 +126,7 @@ def pipeline_context(env):
 def commit_range(base, head, default, env):
     """The new commits: from base, or, for a new branch, from where it left the default branch."""
     if not base or ZERO.fullmatch(base):
-        if env.get("CI") or env.get("GITHUB_ACTIONS"):
+        if env.get("CI") and not env.get("GITHUB_ACTIONS"):
             subprocess.run(["git", "fetch", "--quiet", "origin", f"+refs/heads/{default}:refs/remotes/origin/{default}"], check=False, capture_output=True)
         base = _git("merge-base", f"origin/{default}", head).strip()
     return f"{base}..{head}"
@@ -143,7 +146,11 @@ def main(env=os.environ):
         print("  Rename it with: git branch -m <new-name>, then push the new name.\n")
     else:
         print(f'Branch name "{branch}": OK')
-    commits = _git("rev-list", "--no-merges", "--reverse", commit_range(base, head, default, env)).split()
+    try:
+        commits = _git("rev-list", "--no-merges", "--reverse", commit_range(base, head, default, env)).split()
+    except subprocess.CalledProcessError:
+        print("Cannot check commit names. Fetch the full branch and default branch history.", file=sys.stderr)
+        return 1
     bad = 0
     for commit in commits:
         message = _git("log", "-1", "--format=%B", commit)

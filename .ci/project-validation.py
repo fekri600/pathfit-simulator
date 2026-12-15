@@ -87,6 +87,7 @@ def committed_lint_files(root, env):
             raise ValueError('Expected a full commit revision from the CI event.')
         return git('rev-parse', '--verify', value + '^{commit}').decode('ascii').strip()
 
+    rewritten = False
     if env.get('GITHUB_ACTIONS') == 'true':
         event = json.loads(Path(env['GITHUB_EVENT_PATH']).read_text())
         source = env.get('GITHUB_EVENT_NAME')
@@ -100,6 +101,7 @@ def committed_lint_files(root, env):
             base = git('rev-parse', '--verify', 'HEAD^1').decode('ascii').strip()
         elif source == 'push':
             base = event.get('before')
+            rewritten = event.get('forced') and branch != default
         else:
             raise ValueError('The CI event has no supported commit range for lint.')
     elif env.get('GITLAB_CI') == 'true':
@@ -121,9 +123,9 @@ def committed_lint_files(root, env):
     head = commit(head)
     if git('rev-parse', 'HEAD').decode('ascii').strip() != head:
         raise ValueError('The CI checkout does not match the lint commit.')
-    if source == 'push' and re.fullmatch(r'0{40}|0{64}', base or ''):
+    if source == 'push' and (rewritten or re.fullmatch(r'0{40}|0{64}', base or '')):
         if not default or not branch:
-            raise ValueError('The first push has no default-branch context.')
+            raise ValueError('The push has no default-branch context.')
         if branch == default:
             return names(git('ls-tree', '-r', '--name-only', '-z', head))
         ref = 'refs/remotes/origin/' + default
@@ -201,7 +203,7 @@ def plan(root, stage=None, lint_files=None):
         pyproject = (root / 'pyproject.toml').read_text() if 'pyproject.toml' in paths else ''
         if any(Path(p).name in {'ruff.toml', '.ruff.toml'} for p in paths) or '[tool.ruff' in pyproject:
             if scope is None or lint_sources:
-                add('python.lint', ['ruff', 'check', *(['.'] if scope is None else ['--force-exclude', *lint_sources])])
+                add('python.lint', ['ruff', 'check', '--output-format=concise', *(['.'] if scope is None else ['--force-exclude', *lint_sources])])
         # -q: above 50 files bandit draws a progress bar on stdout, which breaks the JSON report; findings are unchanged.
         if sources: add('python.sast', ['bandit', '-q', '-r', '.', '-x', '.venv,venv,tests', '-f', 'json'], category='security', adapter='bandit')
         for p in paths:
@@ -365,6 +367,21 @@ def accepted_findings(root, today=None):
     return frozenset(accepted), row
 
 
+def log_failure_locations(identifier, result):
+    """Show failing test names and source locations without copying code or scanner output."""
+    patterns = {
+        'python.tests': r'^(?:FAILED|ERROR) ([\w./-]+\.py(?:::\w+)*)',
+        'python.lint': r'^([\w./-]+\.py:\d+:\d+: [A-Z]+\d+)',
+        'python.syntax': r'^[ \t]*File ("[\w./-]+\.py", line \d+)',
+    }
+    patterns['ci.helpers.syntax'] = patterns['python.syntax']
+    if identifier not in patterns:
+        return
+    output = (result.stdout or '') + '\n' + (result.stderr or '')
+    for location in re.findall(patterns[identifier], output, re.MULTILINE)[:20]:
+        print(f'{identifier} failed at {location[:240]}', file=sys.stderr)
+
+
 def run_checks(root, *, stage=None, lint_files=None, run=subprocess.run, which=shutil.which, today=None):
     root = Path(root).resolve()
     selected = plan(root, stage, lint_files)
@@ -407,6 +424,8 @@ def run_checks(root, *, stage=None, lint_files=None, run=subprocess.run, which=s
                 if check.get('adapter'):
                     row.update(helper('scan_results').normalize(check['adapter'], getattr(result, 'stdout', ''), result.returncode, accepted))
                 else:
+                    if result.returncode and check['category'] != 'security':
+                        log_failure_locations(check['id'], result)
                     row.update(status='PASS' if result.returncode == 0 else 'NOT VERIFIED' if check['category'] == 'security' or result.returncode in {4,5,127} else 'FAIL',
                                summary='Configured check completed.' if result.returncode == 0 else 'Configured validation failed; inspect authorized source-host output.')
                 row['exit_code'] = result.returncode
